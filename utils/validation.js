@@ -1,6 +1,6 @@
 export const EMAIL_RE = /^[^\s@<>'"]+@[^\s@<>'"]+\.[^\s@<>'"]{2,}$/;
-export const LINKEDIN_PROFILE_RE = /^https:\/\/(www\.)?linkedin\.com\/in\/[^/\s<>'"]+$/i;
-export const GITHUB_PROFILE_RE = /^https:\/\/(www\.)?github\.com\/[^/\s<>'"]+$/i;
+export const LINKEDIN_PROFILE_RE = /^https:\/\/(www\.)?linkedin\.com\/in\/[^/\s<>'"]+\/?(\?[^\s<>'"]*)?$/i;
+export const GITHUB_PROFILE_RE = /^https:\/\/(www\.)?github\.com\/[^/\s<>'"]+\/?(\?[^\s<>'"]*)?$/i;
 
 const UNSAFE_SCRIPT_RE =
   /(<\s*\/?\s*(script|iframe|object|embed|svg|style|link|meta|base)\b|javascript\s*:|vbscript\s*:|data\s*:\s*text\/html|on[a-z]+\s*=|\0)/i;

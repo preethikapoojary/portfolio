@@ -22,7 +22,7 @@ const editFields = [
   { key: 'linkedinVerified', label: 'Verified LinkedIn Link (show on public site)', type: 'checkbox' },
   { key: 'githubUrl', label: 'GitHub URL', type: 'text' },
   { key: 'githubVerified', label: 'Verified GitHub Link (show on public site)', type: 'checkbox' },
-  { key: 'message', label: 'Testimonial', type: 'textarea', rows: 4 },
+  { key: 'message', label: 'Testimonial (max 290 chars)', type: 'textarea', rows: 4, maxLength: 290 },
   { key: 'order', label: 'Sort Order (Testimonials Page)', type: 'number', min: 1 },
   { key: 'homeOrder', label: 'Home Page Order (1, 2, 3… leave empty to hide from Home priority)', type: 'number', min: 1 },
   { key: 'status', label: 'Approval Status', type: 'select', options: ['pending', 'approved', 'rejected'] },
@@ -57,6 +57,10 @@ export default function TestimonialsPage() {
 
   const submitEdit = async (e) => {
     e.preventDefault();
+    if (String(editing?.message || '').trim().length > 290) {
+      window.alert('Testimonial message must be 290 characters or less.');
+      return;
+    }
     setSaving(true);
     try {
       await testimonialsApi.update(editing._id, editing);

@@ -77,6 +77,9 @@ export async function POST(req: Request) {
     if (!cleanName || !cleanMessage) {
       return fail("Name and message cannot be empty", 400);
     }
+    if (cleanMessage.length > 300) {
+      return fail("Message must be 300 characters or less.", 400);
+    }
 
     const turnstile = await verifyTurnstileToken(turnstileToken, ip);
     if (!turnstile.ok) {

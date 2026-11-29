@@ -105,13 +105,17 @@ export default function TestimonialsPage() {
       return;
     }
     const linkedin = form.linkedinUrl.trim();
-    if (!/^https:\/\/(www\.)?linkedin\.com\/in\/[^/\s]+/i.test(linkedin)) {
-      setError('Please enter a valid LinkedIn profile URL starting with https://www.linkedin.com/in/');
+    if (!/^https:\/\/(www\.)?linkedin\.com\/in\/[^/\s<>'"]+\/?(\?[^\s<>'"]*)?$/i.test(linkedin)) {
+      setError('LinkedIn link is not valid. Please enter a URL starting with https://www.linkedin.com/in/');
       return;
     }
     const github = form.githubUrl.trim();
-    if (github && !/^https:\/\/(www\.)?github\.com\/[^/\s]+/i.test(github)) {
-      setError('GitHub URL must start with https://github.com/');
+    if (github && !/^https:\/\/(www\.)?github\.com\/[^/\s<>'"]+\/?(\?[^\s<>'"]*)?$/i.test(github)) {
+      setError('GitHub link has a problem. Please enter a URL starting with https://github.com/');
+      return;
+    }
+    if (form.message.trim().length > 280) {
+      setError('Testimonial message must be 280 characters or less.');
       return;
     }
     if (
@@ -278,12 +282,13 @@ export default function TestimonialsPage() {
             Testimonial Message *
           </label>
           <span className="text-[11px] text-[#89877F]">
-            {form.message.length} characters
+            {form.message.length}/280 characters
           </span>
         </div>
         <textarea
           id="t-message"
           rows={4}
+          maxLength={280}
           required
           value={form.message}
           onChange={(e) => setForm({ ...form, message: e.target.value })}

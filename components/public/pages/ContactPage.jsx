@@ -45,14 +45,18 @@ export default function ContactPage() {
       setError('Please enter a valid email address.');
       return;
     }
+    if (form.message.trim().length > 300) {
+      setError('Message must be 300 characters or less.');
+      return;
+    }
     const linkedin = form.linkedinUrl.trim();
     if (linkedin && !isValidLinkedInUrl(linkedin)) {
-      setError('LinkedIn URL must start with https://www.linkedin.com/in/ or https://linkedin.com/in/');
+      setError('LinkedIn link is not valid. Please enter a link starting with https://www.linkedin.com/in/');
       return;
     }
     const github = form.githubUrl.trim();
     if (github && !isValidGitHubUrl(github)) {
-      setError('GitHub URL must start with https://github.com/');
+      setError('GitHub link has a problem. Please enter a link starting with https://github.com/');
       return;
     }
     if (
@@ -207,12 +211,18 @@ export default function ContactPage() {
               </div>
 
               <div>
-                <label htmlFor="message" className="mb-2 block text-xs font-medium uppercase tracking-[0.12em] text-[#89877F]">
-                  Message *
-                </label>
+                <div className="mb-2 flex items-center justify-between">
+                  <label htmlFor="message" className="block text-xs font-medium uppercase tracking-[0.12em] text-[#89877F]">
+                    Message *
+                  </label>
+                  <span className="text-[11px] text-[#89877F]">
+                    {form.message.length}/300 characters
+                  </span>
+                </div>
                 <textarea
                   id="message"
                   rows={5}
+                  maxLength={300}
                   required
                   placeholder="How can I help you? Please share details..."
                   value={form.message}

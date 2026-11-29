@@ -88,10 +88,14 @@ export async function POST(req: Request) {
 
     const cleanName = sanitizePlainText(name, 120);
     const cleanRole = sanitizePlainText(role, 120);
-    const cleanMessage = sanitizePlainText(message, 1500);
-    if (!cleanName || !cleanRole || !cleanMessage) {
+    const rawCleanMessage = sanitizePlainText(message, 2000);
+    if (!cleanName || !cleanRole || !rawCleanMessage) {
       return fail("Name, role, and message cannot be empty", 400);
     }
+    if (rawCleanMessage.length > 280) {
+      return fail("Testimonial message must be 280 characters or less.", 400);
+    }
+    const cleanMessage = rawCleanMessage;
 
     const turnstile = await verifyTurnstileToken(turnstileToken, ip);
     if (!turnstile.ok) {

@@ -107,12 +107,20 @@ function renderField(field, values, set) {
   switch (field.type) {
     case 'textarea':
       return (
-        <textarea
-          className="input"
-          rows={field.rows || 3}
-          value={value || ''}
-          onChange={(e) => set(field.key, e.target.value)}
-        />
+        <div>
+          <textarea
+            className="input"
+            rows={field.rows || 3}
+            maxLength={field.maxLength}
+            value={value || ''}
+            onChange={(e) => set(field.key, e.target.value)}
+          />
+          {field.maxLength && (
+            <p className="mt-1 text-right text-[11px] text-[#89877F]">
+              {String(value || '').length}/{field.maxLength} characters
+            </p>
+          )}
+        </div>
       );
 
     case 'richtext':

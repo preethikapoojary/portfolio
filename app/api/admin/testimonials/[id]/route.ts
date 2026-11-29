@@ -18,6 +18,9 @@ export async function PUT(
 
   const { id } = await context.params;
   const body = await req.json();
+  if (typeof body?.message === "string" && body.message.trim().length > 290) {
+    return fail("Testimonial message must be 290 characters or less.", 400);
+  }
   const row = camelToRow(body);
   row.updated_at = new Date().toISOString();
 
