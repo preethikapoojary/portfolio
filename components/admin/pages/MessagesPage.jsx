@@ -1,15 +1,65 @@
 'use client';
 import { useEffect, useState } from 'react';
-import { FiMail, FiCheckCircle, FiTrash2 } from 'react-icons/fi';
+import {
+  FiCheck,
+  FiCheckCircle,
+  FiCopy,
+  FiExternalLink,
+  FiMail,
+  FiSend,
+  FiTrash2,
+} from 'react-icons/fi';
 import { messagesApi } from '@/lib/adminApi/endpoints';
 import AdminDrawer from '@/components/admin/ui/AdminDrawer';
 import IconTooltip from '@/components/admin/ui/IconTooltip';
+import { buildMailtoHref } from '@/utils/socialLinks';
+
+function buildPurposeReply(msg) {
+  const firstName = String(msg?.name || 'there').trim().split(/\s+/)[0] || 'there';
+  const orgSuffix = msg?.company ? ` at ${msg.company}` : '';
+  const purpose = String(msg?.purpose || '').trim();
+
+  switch (purpose) {
+    case 'Internship Opportunity':
+      return {
+        subject: 'Re: Internship Opportunity — Preethika Poojary',
+        body: `Hi ${firstName},\n\nThank you for reaching out regarding the internship opportunity${orgSuffix}. I really appreciate your consideration and would love to discuss how my skills and projects could contribute to your team.\n\nPlease let me know a convenient time to connect.\n\nBest regards,\nPreethika Poojary`,
+      };
+    case 'Collaboration':
+      return {
+        subject: 'Re: Collaboration Inquiry — Preethika Poojary',
+        body: `Hi ${firstName},\n\nThank you for getting in touch about collaborating${orgSuffix}! I'd love to learn more about what you have in mind and explore how we can work together.\n\nLet me know when you're available to chat.\n\nBest regards,\nPreethika Poojary`,
+      };
+    case 'Project Discussion':
+      return {
+        subject: 'Re: Project Discussion — Preethika Poojary',
+        body: `Hi ${firstName},\n\nThanks for reaching out about a project discussion${orgSuffix}! I'd be glad to hear more about the goals, scope, and ideas you'd like to explore.\n\nWhen would be a good time to connect?\n\nBest regards,\nPreethika Poojary`,
+      };
+    case 'Networking':
+      return {
+        subject: 'Re: Great Connecting with You — Preethika Poojary',
+        body: `Hi ${firstName},\n\nThank you for reaching out and connecting${orgSuffix}! I always enjoy meeting peers and professionals in tech and would be happy to stay in touch.\n\nBest regards,\nPreethika Poojary`,
+      };
+    case 'Feedback':
+      return {
+        subject: 'Re: Thank You for Your Feedback — Preethika Poojary',
+        body: `Hi ${firstName},\n\nThank you so much for taking the time to share your feedback! I truly appreciate your thoughts and insights.\n\nBest regards,\nPreethika Poojary`,
+      };
+    case 'Other':
+    default:
+      return {
+        subject: 'Re: Your Message on My Portfolio — Preethika Poojary',
+        body: `Hi ${firstName},\n\nThank you for reaching out via my portfolio! Please let me know in what ways I can help you, or share any additional details you'd like to discuss.\n\nBest regards,\nPreethika Poojary`,
+      };
+  }
+}
 
 export default function MessagesPage() {
   const [messages, setMessages] = useState([]);
   const [filter, setFilter] = useState('all'); // all | unread | read
   const [loading, setLoading] = useState(true);
   const [viewing, setViewing] = useState(null);
+  const [copiedEmail, setCopiedEmail] = useState(false);
 
   const load = () => {
     setLoading(true);
@@ -128,33 +178,150 @@ export default function MessagesPage() {
         )}
       </div>
 
-      {viewing && (
-        <AdminDrawer isOpen={!!viewing} title={viewing.purpose || viewing.subject || 'Message'} onClose={() => setViewing(null)}>
-          <div className="space-y-4 text-sm">
-            <div>
-              <p><span className="text-muted">From:</span> {viewing.name} ({viewing.email})</p>
-              {viewing.purpose && <p className="mt-1"><span className="text-muted">Purpose:</span> {viewing.purpose}</p>}
-              {viewing.company && <p className="mt-1"><span className="text-muted">Company / Organization:</span> {viewing.company}</p>}
+      {viewing && (() => {
+        const reply = buildPurposeReply(viewing);
+        const replyHref = buildMailtoHref(viewing.email, reply);
+        const initials = String(viewing.name || '?')
+          .trim()
+          .split(/\s+/)
+          .slice(0, 2)
+          .map((w) => w[0]?.toUpperCase() || '')
+          .join('');
+        return (
+          <AdminDrawer
+            isOpen={!!viewing}
+            title={viewing.purpose || viewing.subject || 'Message'}
+            onClose={() => {
+              setViewing(null);
+              setCopiedEmail(false);
+            }}
+          >
+            <div className="space-y-6 text-sm">
+              {/* Sender Header Card */}
+              <div className="flex items-start gap-3.5 border border-[#DCD9D1] bg-[#E9E5DC]/35 p-4">
+                <div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-full border border-[#DCD9D1] bg-[#22221F] font-display text-sm font-medium text-[#F6F4EF]">
+                  {initials || 'M'}
+                </div>
+                <div className="min-w-0 flex-1">
+                  <div className="flex flex-wrap items-center justify-between gap-2">
+                    <h3 className="truncate font-display text-lg font-medium text-[#22221F]">
+                      {viewing.name}
+                    </h3>
+                    <span
+                      className={`rounded-full border px-2.5 py-0.5 text-[11px] font-medium ${
+                        viewing.isRead
+                          ? 'border-[#DCD9D1] bg-[#F6F4EF] text-[#89877F]'
+                          : 'border-[#22221F] bg-[#22221F] text-[#F6F4EF]'
+                      }`}
+                    >
+                      {viewing.isRead ? 'Read' : 'Unread'}
+                    </span>
+                  </div>
+                  <p className="mt-0.5 truncate text-xs text-[#89877F]">{viewing.email}</p>
+                  <p className="mt-1.5 text-[11px] text-[#89877F]">
+                    Received {new Date(viewing.createdAt).toLocaleString()}
+                  </p>
+                </div>
+              </div>
+
+              {/* Structured Metadata */}
+              <div className="grid gap-3 sm:grid-cols-2">
+                <div className="border border-[#DCD9D1] bg-[#F6F4EF] p-3">
+                  <p className="text-[10px] font-semibold uppercase tracking-[0.16em] text-[#89877F]">
+                    Purpose
+                  </p>
+                  <p className="mt-1 font-medium text-[#22221F]">
+                    {viewing.purpose || viewing.subject || 'General'}
+                  </p>
+                </div>
+                <div className="border border-[#DCD9D1] bg-[#F6F4EF] p-3">
+                  <p className="text-[10px] font-semibold uppercase tracking-[0.16em] text-[#89877F]">
+                    Company / Organization
+                  </p>
+                  <p className="mt-1 font-medium text-[#22221F]">
+                    {viewing.company || 'Not specified'}
+                  </p>
+                </div>
+              </div>
+
               {(viewing.linkedinUrl || viewing.githubUrl) && (
-                <p className="mt-1 flex flex-wrap gap-3">
+                <div className="flex flex-wrap gap-2.5">
                   {viewing.linkedinUrl && (
-                    <a href={viewing.linkedinUrl} target="_blank" rel="noreferrer" className="text-primary hover:underline">
-                      LinkedIn
+                    <a
+                      href={viewing.linkedinUrl}
+                      target="_blank"
+                      rel="noreferrer"
+                      className="inline-flex items-center gap-1.5 border border-[#DCD9D1] bg-[#F6F4EF] px-3 py-1.5 text-xs font-medium text-[#22221F] transition-colors hover:border-[#22221F]"
+                    >
+                      LinkedIn <FiExternalLink size={12} />
                     </a>
                   )}
                   {viewing.githubUrl && (
-                    <a href={viewing.githubUrl} target="_blank" rel="noreferrer" className="text-primary hover:underline">
-                      GitHub
+                    <a
+                      href={viewing.githubUrl}
+                      target="_blank"
+                      rel="noreferrer"
+                      className="inline-flex items-center gap-1.5 border border-[#DCD9D1] bg-[#F6F4EF] px-3 py-1.5 text-xs font-medium text-[#22221F] transition-colors hover:border-[#22221F]"
+                    >
+                      GitHub <FiExternalLink size={12} />
                     </a>
                   )}
-                </p>
+                </div>
               )}
+
+              {/* Message Content */}
+              <div className="border border-[#DCD9D1] bg-[#F6F4EF] p-4">
+                <p className="mb-2 text-[10px] font-semibold uppercase tracking-[0.16em] text-[#89877F]">
+                  Message
+                </p>
+                <p className="whitespace-pre-line text-sm leading-relaxed text-[#22221F]">
+                  {viewing.message}
+                </p>
+              </div>
+
+              {/* Action Bar */}
+              <div className="flex flex-wrap items-center gap-2.5 border-t border-[#DCD9D1] pt-4">
+                {replyHref && (
+                  <a
+                    href={replyHref}
+                    className="btn-primary inline-flex items-center gap-2 text-xs"
+                  >
+                    <FiSend size={13} />
+                    Reply via Email
+                  </a>
+                )}
+
+                <button
+                  type="button"
+                  onClick={async () => {
+                    try {
+                      await navigator.clipboard.writeText(viewing.email || '');
+                      setCopiedEmail(true);
+                      setTimeout(() => setCopiedEmail(false), 1500);
+                    } catch {}
+                  }}
+                  className="btn-secondary inline-flex items-center gap-1.5 text-xs"
+                >
+                  {copiedEmail ? <FiCheck size={13} /> : <FiCopy size={13} />}
+                  {copiedEmail ? 'Copied Email' : 'Copy Email'}
+                </button>
+
+                <button
+                  type="button"
+                  onClick={async (e) => {
+                    await toggleRead(viewing, e);
+                    setViewing((v) => (v ? { ...v, isRead: !v.isRead } : null));
+                  }}
+                  className="btn-secondary ml-auto inline-flex items-center gap-1.5 text-xs"
+                >
+                  {viewing.isRead ? <FiMail size={13} /> : <FiCheckCircle size={13} />}
+                  {viewing.isRead ? 'Mark Unread' : 'Mark Read'}
+                </button>
+              </div>
             </div>
-            <p className="whitespace-pre-line border-t border-[#DCD9D1] pt-4 leading-relaxed">{viewing.message}</p>
-            <p className="text-xs text-muted">{new Date(viewing.createdAt).toLocaleString()}</p>
-          </div>
-        </AdminDrawer>
-      )}
+          </AdminDrawer>
+        );
+      })()}
     </div>
   );
 }
