@@ -56,11 +56,8 @@ async function writeStore(settingsId: string | null, seo: any, store: LockStore)
     .eq("id", settingsId);
 }
 
-function keysFor(ip: string, email?: string) {
-  const keys = [`ip:${ip || "unknown"}`];
-  const cleanEmail = String(email || "").trim().toLowerCase();
-  if (cleanEmail) keys.push(`email:${cleanEmail}`);
-  return keys;
+function keysFor(ip: string, _email?: string) {
+  return [`ip:${ip || "unknown"}`];
 }
 
 function summarize(store: LockStore, keys: string[], now: number) {
