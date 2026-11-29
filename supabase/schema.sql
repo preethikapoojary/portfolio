@@ -303,33 +303,59 @@ alter table public.section_views enable row level security;
 alter table public.activity_logs enable row level security;
 alter table public.admin_notes enable row level security;
 
+drop policy if exists "Public read about" on public.about;
 create policy "Public read about" on public.about for select using (true);
+drop policy if exists "Public read settings" on public.site_settings;
 create policy "Public read settings" on public.site_settings for select using (true);
+drop policy if exists "Public read projects" on public.projects;
 create policy "Public read projects" on public.projects for select using (is_visible = true);
+drop policy if exists "Public read experience" on public.experience;
 create policy "Public read experience" on public.experience for select using (is_visible = true);
+drop policy if exists "Public read certificates" on public.certificates;
 create policy "Public read certificates" on public.certificates for select using (is_visible = true);
+drop policy if exists "Public read published blog" on public.blog_posts;
 create policy "Public read published blog" on public.blog_posts for select using (status = 'published');
+drop policy if exists "Public read approved testimonials" on public.testimonials;
 create policy "Public read approved testimonials" on public.testimonials for select using (status = 'approved' and is_visible = true);
 
+drop policy if exists "Public submit contact" on public.contact_messages;
 create policy "Public submit contact" on public.contact_messages for insert with check (true);
+drop policy if exists "Public submit testimonial" on public.testimonials;
 create policy "Public submit testimonial" on public.testimonials for insert with check (status = 'pending');
+drop policy if exists "Public log analytics" on public.analytics_events;
 create policy "Public log analytics" on public.analytics_events for insert with check (true);
+drop policy if exists "Public log page_views" on public.page_views;
 create policy "Public log page_views" on public.page_views for insert with check (true);
+drop policy if exists "Public log section_views" on public.section_views;
 create policy "Public log section_views" on public.section_views for insert with check (true);
 
+drop policy if exists "Admin all admin_users" on public.admin_users;
 create policy "Admin all admin_users" on public.admin_users for all using (public.is_admin());
+drop policy if exists "Admin all about" on public.about;
 create policy "Admin all about" on public.about for all using (public.is_admin());
+drop policy if exists "Admin all settings" on public.site_settings;
 create policy "Admin all settings" on public.site_settings for all using (public.is_admin());
+drop policy if exists "Admin all projects" on public.projects;
 create policy "Admin all projects" on public.projects for all using (public.is_admin());
+drop policy if exists "Admin all experience" on public.experience;
 create policy "Admin all experience" on public.experience for all using (public.is_admin());
+drop policy if exists "Admin all certificates" on public.certificates;
 create policy "Admin all certificates" on public.certificates for all using (public.is_admin());
+drop policy if exists "Admin all blog" on public.blog_posts;
 create policy "Admin all blog" on public.blog_posts for all using (public.is_admin());
+drop policy if exists "Admin all testimonials" on public.testimonials;
 create policy "Admin all testimonials" on public.testimonials for all using (public.is_admin());
+drop policy if exists "Admin all messages" on public.contact_messages;
 create policy "Admin all messages" on public.contact_messages for all using (public.is_admin());
+drop policy if exists "Admin all analytics" on public.analytics_events;
 create policy "Admin all analytics" on public.analytics_events for all using (public.is_admin());
+drop policy if exists "Admin all page_views" on public.page_views;
 create policy "Admin all page_views" on public.page_views for all using (public.is_admin());
+drop policy if exists "Admin all section_views" on public.section_views;
 create policy "Admin all section_views" on public.section_views for all using (public.is_admin());
+drop policy if exists "Admin all activity_logs" on public.activity_logs;
 create policy "Admin all activity_logs" on public.activity_logs for all using (public.is_admin());
+drop policy if exists "Admin all admin_notes" on public.admin_notes;
 create policy "Admin all admin_notes" on public.admin_notes for all using (public.is_admin());
 
 -- ------------------------------------------------------------------------------
@@ -339,14 +365,17 @@ insert into storage.buckets (id, name, public)
 values ('portfolio-media', 'portfolio-media', true)
 on conflict (id) do nothing;
 
+drop policy if exists "Public read portfolio media" on storage.objects;
 create policy "Public read portfolio media"
   on storage.objects for select
   using (bucket_id = 'portfolio-media');
 
+drop policy if exists "Authenticated upload portfolio media" on storage.objects;
 create policy "Authenticated upload portfolio media"
   on storage.objects for insert
   with check (bucket_id = 'portfolio-media');
 
+drop policy if exists "Admin delete portfolio media" on storage.objects;
 create policy "Admin delete portfolio media"
   on storage.objects for delete
   using (bucket_id = 'portfolio-media' and public.is_admin());
@@ -358,3 +387,49 @@ grant usage on schema public to anon, authenticated, service_role;
 grant all on all tables in schema public to anon, authenticated, service_role;
 grant all on all sequences in schema public to anon, authenticated, service_role;
 grant all on all routines in schema public to anon, authenticated, service_role;
+
+-- ==============================================================================
+-- Consolidated Schema Modifications & Migrations
+-- ==============================================================================
+
+-- 1. Blog posts: sort order & home page order
+alter table public.blog_posts
+  add column if not exists "order" integer not null default 0 check ("order" >= 0),
+  add column if not exists home_order integer check (home_order is null or home_order >= 0);
+
+-- 2. Experience: cover_image for Internships & Roles
+alter table public.experience
+  add column if not exists cover_image jsonb not null default '{"url": null, "publicId": null, "alt": ""}'::jsonb;
+
+-- 3. Certificates: optional experience slug link
+alter table public.certificates
+  add column if not exists experience_slug text default '';
+
+-- 4. Testimonials: link verification flags & email/company cleanup
+alter table public.testimonials
+  drop column if exists company,
+  add column if not exists email text not null default '',
+  add column if not exists linkedin_verified boolean not null default false,
+  add column if not exists github_verified boolean not null default false;
+
+-- 5. Project categories table + RLS + seed from existing projects
+create table if not exists public.project_categories (
+  id uuid primary key default gen_random_uuid(),
+  name text not null unique,
+  "order" integer not null default 0,
+  created_at timestamptz not null default now()
+);
+
+alter table public.project_categories enable row level security;
+
+drop policy if exists "Public can read project_categories" on public.project_categories;
+create policy "Public can read project_categories"
+  on public.project_categories for select
+  using (true);
+
+insert into public.project_categories (name, "order")
+select distinct trim(category), row_number() over (order by min(created_at)) - 1
+from public.projects
+where coalesce(trim(category), '') <> ''
+group by trim(category)
+on conflict (name) do nothing;
