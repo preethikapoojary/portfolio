@@ -22,18 +22,28 @@ export default function MessagesPage() {
 
   useEffect(() => { load(); }, [filter]);
 
+  const applyUpdatedMessage = (updated) => {
+    setMessages((prev) => {
+      const next = prev.map((m) => (m._id === updated._id ? updated : m));
+      if (filter === 'unread') return next.filter((m) => !m.isRead);
+      if (filter === 'read') return next.filter((m) => m.isRead);
+      return next;
+    });
+  };
+
   const open = async (msg) => {
     setViewing(msg);
     if (!msg.isRead) {
       const res = await messagesApi.toggleRead(msg._id);
-      setMessages((prev) => prev.map((m) => (m._id === msg._id ? res.data : m)));
+      setViewing(res.data);
+      applyUpdatedMessage(res.data);
     }
   };
 
   const toggleRead = async (msg, e) => {
     e.stopPropagation();
     const res = await messagesApi.toggleRead(msg._id);
-    setMessages((prev) => prev.map((m) => (m._id === msg._id ? res.data : m)));
+    applyUpdatedMessage(res.data);
   };
 
   const remove = async (msg, e) => {
