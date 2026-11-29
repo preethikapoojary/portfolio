@@ -8,6 +8,7 @@ import {
   logAdminActivity,
 } from "@/lib/adminAuth";
 import { checkRateLimit, getClientIp } from "@/lib/rateLimit";
+import { containsUnsafeScript } from "@/utils/validation";
 
 const TEN_MINUTES_MS = 10 * 60 * 1000;
 
@@ -56,8 +57,8 @@ export async function POST(req: Request) {
 
     const body = await req.json();
     const password = String(body?.password || "");
-    if (password.length < 6) {
-      return fail("Password must be at least 6 characters.", 400);
+    if (password.length < 6 || password.length > 256 || containsUnsafeScript(password)) {
+      return fail("Password must be 6–256 characters and cannot contain scripts or null bytes.", 400);
     }
 
     const serviceClient = getServiceSupabase();

@@ -3,6 +3,13 @@ import { getServiceSupabase, ok, fail, logAdminActivity } from "@/lib/adminAuth"
 import { rowToCamel } from "@/lib/mappers";
 import { checkRateLimit, getClientIp } from "@/lib/rateLimit";
 import { verifyTurnstileToken } from "@/lib/turnstile";
+import {
+  EMAIL_RE,
+  containsUnsafeScript,
+  isValidGitHubUrl,
+  isValidLinkedInUrl,
+  sanitizePlainText,
+} from "@/utils/validation";
 
 export async function POST(req: Request) {
   try {
@@ -35,6 +42,42 @@ export async function POST(req: Request) {
       return fail("Name, email, and message are required", 400);
     }
 
+    if (
+      [name, email, subject, purpose, company, linkedinUrl, githubUrl, message].some(
+        containsUnsafeScript
+      )
+    ) {
+      return fail("Invalid input detected. Scripts and HTML tags are not allowed.", 400);
+    }
+
+    const cleanEmail = sanitizePlainText(email, 180).toLowerCase();
+    if (!EMAIL_RE.test(cleanEmail)) {
+      return fail("Please provide a valid email address", 400);
+    }
+
+    const cleanLinkedin = String(linkedinUrl || "").trim();
+    if (cleanLinkedin && !isValidLinkedInUrl(cleanLinkedin)) {
+      return fail(
+        "LinkedIn URL must start with https://www.linkedin.com/in/ or https://linkedin.com/in/",
+        400
+      );
+    }
+
+    const cleanGithub = String(githubUrl || "").trim();
+    if (cleanGithub && !isValidGitHubUrl(cleanGithub)) {
+      return fail("GitHub URL must start with https://github.com/", 400);
+    }
+
+    const cleanName = sanitizePlainText(name, 120);
+    const cleanPurpose = sanitizePlainText(purpose, 80);
+    const cleanSubject = sanitizePlainText(subject, 120) || cleanPurpose;
+    const cleanCompany = sanitizePlainText(company, 160);
+    const cleanMessage = sanitizePlainText(message, 4000);
+
+    if (!cleanName || !cleanMessage) {
+      return fail("Name and message cannot be empty", 400);
+    }
+
     const turnstile = await verifyTurnstileToken(turnstileToken, ip);
     if (!turnstile.ok) {
       return fail(turnstile.message || "Bot verification failed", 400);
@@ -44,14 +87,14 @@ export async function POST(req: Request) {
     const { data, error } = await supabase
       .from("contact_messages")
       .insert({
-        name: name.trim(),
-        email: email.trim(),
-        subject: subject.trim() || purpose.trim(),
-        purpose: purpose.trim(),
-        company: company.trim(),
-        linkedin_url: linkedinUrl.trim(),
-        github_url: githubUrl.trim(),
-        message: message.trim(),
+        name: cleanName,
+        email: cleanEmail,
+        subject: cleanSubject,
+        purpose: cleanPurpose,
+        company: cleanCompany,
+        linkedin_url: cleanLinkedin,
+        github_url: cleanGithub,
+        message: cleanMessage,
       })
       .select()
       .single();
@@ -59,10 +102,10 @@ export async function POST(req: Request) {
     if (error) return fail(error.message, 500);
 
     await logAdminActivity(
-      { email: email.trim() },
+      { email: cleanEmail },
       "MESSAGE_RECEIVED",
       "ContactMessage",
-      `Received message from ${name.trim()} (${email.trim()})`,
+      `Received message from ${cleanName} (${cleanEmail})`,
       data?.id
     );
 

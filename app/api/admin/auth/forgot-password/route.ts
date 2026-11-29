@@ -2,6 +2,7 @@ import { NextResponse } from "next/server";
 import { createClient } from "@supabase/supabase-js";
 import { getServiceSupabase, fail } from "@/lib/adminAuth";
 import { checkRateLimit, getClientIp } from "@/lib/rateLimit";
+import { EMAIL_RE, containsUnsafeScript } from "@/utils/validation";
 
 const WINDOW_MS = 15 * 60 * 1000; // 15 minutes
 const MAX_ATTEMPTS = 3;
@@ -22,7 +23,7 @@ export async function POST(req: Request) {
 
     const body = await req.json();
     const email = String(body?.email || "").trim().toLowerCase();
-    if (!email || !email.includes("@")) {
+    if (!email || !EMAIL_RE.test(email) || containsUnsafeScript(email)) {
       return fail("Valid email address is required", 400);
     }
 

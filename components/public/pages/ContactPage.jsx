@@ -6,6 +6,12 @@ import { FiCheck, FiSend } from 'react-icons/fi';
 import api from '@/api/endpoints';
 import { useSettings } from '@/context/SettingsContext';
 import { buildMailtoHref, getContactEmail, getNonEmailSocialLinks } from '@/utils/socialLinks';
+import {
+  EMAIL_RE,
+  containsUnsafeScript,
+  isValidGitHubUrl,
+  isValidLinkedInUrl,
+} from '@/utils/validation';
 import PageHeader from '@/components/public/common/PageHeader';
 
 const turnstileSiteKey = process.env.NEXT_PUBLIC_TURNSTILE_SITE_KEY;
@@ -33,6 +39,28 @@ export default function ContactPage() {
     setError('');
     if (!form.purpose) {
       setError('Please select a reason for contacting.');
+      return;
+    }
+    if (!EMAIL_RE.test(form.email.trim())) {
+      setError('Please enter a valid email address.');
+      return;
+    }
+    const linkedin = form.linkedinUrl.trim();
+    if (linkedin && !isValidLinkedInUrl(linkedin)) {
+      setError('LinkedIn URL must start with https://www.linkedin.com/in/ or https://linkedin.com/in/');
+      return;
+    }
+    const github = form.githubUrl.trim();
+    if (github && !isValidGitHubUrl(github)) {
+      setError('GitHub URL must start with https://github.com/');
+      return;
+    }
+    if (
+      [form.name, form.email, form.purpose, form.company, linkedin, github, form.message].some(
+        containsUnsafeScript
+      )
+    ) {
+      setError('Invalid characters or script-like input detected. Please remove HTML/scripts.');
       return;
     }
     if (turnstileSiteKey && !turnstileToken) {

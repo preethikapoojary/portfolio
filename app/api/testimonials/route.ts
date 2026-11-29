@@ -4,6 +4,14 @@ import { resolveUniqueSlug } from "@/lib/crudHandler";
 import { rowToCamel, rowsToCamel } from "@/lib/mappers";
 import { checkRateLimit, getClientIp } from "@/lib/rateLimit";
 import { verifyTurnstileToken } from "@/lib/turnstile";
+import {
+  EMAIL_RE,
+  containsUnsafeScript,
+  isSafeMediaUrl,
+  isValidGitHubUrl,
+  isValidLinkedInUrl,
+  sanitizePlainText,
+} from "@/utils/validation";
 
 export async function GET() {
   try {
@@ -54,14 +62,35 @@ export async function POST(req: Request) {
     if (!name?.trim() || !role?.trim() || !message?.trim()) {
       return fail("Name, role, and message are required", 400);
     }
-    if (!email?.trim() || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email.trim())) {
+    if (
+      [name, role, email, linkedinUrl, githubUrl, message, avatar?.url].some(
+        containsUnsafeScript
+      )
+    ) {
+      return fail("Invalid input detected. Scripts and HTML tags are not allowed.", 400);
+    }
+
+    const cleanEmail = sanitizePlainText(email, 180).toLowerCase();
+    if (!cleanEmail || !EMAIL_RE.test(cleanEmail)) {
       return fail("A valid email address is required", 400);
     }
-    if (!/^https:\/\/(www\.)?linkedin\.com\/in\/[^/\s]+/i.test(linkedinUrl.trim())) {
+    const cleanLinkedin = String(linkedinUrl || "").trim();
+    if (!isValidLinkedInUrl(cleanLinkedin)) {
       return fail("A valid LinkedIn profile URL (https://www.linkedin.com/in/...) is required", 400);
     }
-    if (githubUrl.trim() && !/^https:\/\/(www\.)?github\.com\/[^/\s]+/i.test(githubUrl.trim())) {
+    const cleanGithub = String(githubUrl || "").trim();
+    if (cleanGithub && !isValidGitHubUrl(cleanGithub)) {
       return fail("GitHub URL must start with https://github.com/", 400);
+    }
+    if (!isSafeMediaUrl(avatar?.url)) {
+      return fail("Invalid avatar URL", 400);
+    }
+
+    const cleanName = sanitizePlainText(name, 120);
+    const cleanRole = sanitizePlainText(role, 120);
+    const cleanMessage = sanitizePlainText(message, 1500);
+    if (!cleanName || !cleanRole || !cleanMessage) {
+      return fail("Name, role, and message cannot be empty", 400);
     }
 
     const turnstile = await verifyTurnstileToken(turnstileToken, ip);
@@ -70,7 +99,7 @@ export async function POST(req: Request) {
     }
 
     const supabase = getServiceSupabase();
-    const resolvedSlug = await resolveUniqueSlug(supabase, "testimonials", undefined, name.trim());
+    const resolvedSlug = await resolveUniqueSlug(supabase, "testimonials", undefined, cleanName);
     if (resolvedSlug.error || !resolvedSlug.slug) {
       return fail(resolvedSlug.error || "Failed to generate unique slug", 400);
     }
@@ -78,14 +107,18 @@ export async function POST(req: Request) {
     const { data, error } = await supabase
       .from("testimonials")
       .insert({
-        name: name.trim(),
+        name: cleanName,
         slug: resolvedSlug.slug,
-        role: role.trim(),
-        email: email.trim(),
-        linkedin_url: linkedinUrl.trim(),
-        github_url: githubUrl.trim(),
-        message: message.trim(),
-        avatar,
+        role: cleanRole,
+        email: cleanEmail,
+        linkedin_url: cleanLinkedin,
+        github_url: cleanGithub,
+        message: cleanMessage,
+        avatar: {
+          url: avatar?.url || null,
+          publicId: avatar?.publicId || null,
+          alt: sanitizePlainText(avatar?.alt || cleanName, 120),
+        },
         rating: Math.min(5, Math.max(1, Number(rating) || 5)),
         status: "pending",
         is_visible: true,
@@ -96,10 +129,10 @@ export async function POST(req: Request) {
     if (error) return fail(error.message, 400);
 
     await logAdminActivity(
-      { email: email.trim() || "Visitor" },
+      { email: cleanEmail || "Visitor" },
       "TESTIMONIAL_RECEIVED",
       "Testimonial",
-      `Received testimonial from ${name.trim()}`,
+      `Received testimonial from ${cleanName}`,
       data?.id
     );
 

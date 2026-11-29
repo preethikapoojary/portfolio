@@ -114,6 +114,16 @@ export default function TestimonialsPage() {
       setError('GitHub URL must start with https://github.com/');
       return;
     }
+    if (
+      [form.name, form.role, form.email, linkedin, github, form.message].some((v) =>
+        /(<\s*\/?\s*(script|iframe|object|embed|svg)\b|javascript\s*:|on[a-z]+\s*=|\0)/i.test(
+          String(v || '')
+        )
+      )
+    ) {
+      setError('Invalid characters or script-like input detected. Please remove HTML/scripts.');
+      return;
+    }
     if (turnstileSiteKey && !turnstileToken) {
       setError('Please complete the verification check.');
       return;
