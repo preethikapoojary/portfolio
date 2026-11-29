@@ -1,10 +1,13 @@
 'use client';
 
-import { useCallback, useEffect, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
+import { Turnstile } from '@marsidev/react-turnstile';
 import { FiArrowLeft, FiLock } from 'react-icons/fi';
 import { useAuth } from '@/context/AdminAuthContext';
+
+const turnstileSiteKey = process.env.NEXT_PUBLIC_TURNSTILE_SITE_KEY;
 
 function formatCountdown(sec) {
   const s = Math.max(0, Number(sec) || 0);
@@ -21,6 +24,8 @@ export default function Login() {
   const [loading, setLoading] = useState(false);
   const [lockedUntil, setLockedUntil] = useState(null);
   const [remainingSec, setRemainingSec] = useState(0);
+  const [turnstileToken, setTurnstileToken] = useState('');
+  const turnstileRef = useRef(null);
 
   const syncServerLockout = useCallback(async (emailValue = '') => {
     try {
@@ -76,9 +81,14 @@ export default function Login() {
     e.preventDefault();
     if (isLocked) return;
     setError('');
+    if (turnstileSiteKey && !turnstileToken) {
+      setError('Security verification in progress. Please wait a moment and try again.');
+      turnstileRef.current?.execute?.();
+      return;
+    }
     setLoading(true);
     try {
-      await login(form.email, form.password);
+      await login(form.email, form.password, turnstileToken);
       router.replace('/admin');
     } catch (err) {
       if (err?.retryAfterSec > 0) {
@@ -87,6 +97,8 @@ export default function Login() {
         setRemainingSec(err.retryAfterSec);
       }
       setError(err?.message || 'Invalid email or password.');
+      setTurnstileToken('');
+      turnstileRef.current?.reset?.();
     } finally {
       setLoading(false);
     }
@@ -144,6 +156,19 @@ export default function Login() {
             onChange={(e) => setForm({ ...form, password: e.target.value })}
             className="input mb-6 disabled:opacity-60"
           />
+
+          {turnstileSiteKey && (
+            <div className="mb-4">
+              <Turnstile
+                ref={turnstileRef}
+                siteKey={turnstileSiteKey}
+                options={{ appearance: 'interaction-only' }}
+                onSuccess={(token) => setTurnstileToken(token)}
+                onExpire={() => setTurnstileToken('')}
+                onError={() => setTurnstileToken('')}
+              />
+            </div>
+          )}
 
           {isLocked ? (
             <div className="mb-4 flex items-center gap-2.5 border border-red-200 bg-red-50 px-3.5 py-2.5 text-xs text-red-700">

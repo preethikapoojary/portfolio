@@ -75,11 +75,11 @@ export function AdminAuthProvider({ children }) {
     return () => subscription.unsubscribe();
   }, [loadSession]);
 
-  const login = async (email, password) => {
+  const login = async (email, password, turnstileToken = '') => {
     const res = await fetch("/api/admin/auth/login", {
       method: "POST",
       headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ email, password }),
+      body: JSON.stringify({ email, password, turnstileToken }),
     });
     const json = await res.json();
     if (!res.ok || !json?.success) {

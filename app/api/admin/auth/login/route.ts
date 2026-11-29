@@ -2,6 +2,7 @@ import { NextResponse } from "next/server";
 import { createClient } from "@supabase/supabase-js";
 import { getServiceSupabase, fail, logAdminActivity } from "@/lib/adminAuth";
 import { getClientIp } from "@/lib/rateLimit";
+import { verifyTurnstileToken } from "@/lib/turnstile";
 import {
   clearLoginLockout,
   getLoginLockoutStatus,
@@ -30,6 +31,7 @@ export async function POST(req: Request) {
     const body = await req.json();
     const email = String(body?.email || "").trim().toLowerCase();
     const password = String(body?.password || "");
+    const turnstileToken = body?.turnstileToken;
 
     const currentLock = await getLoginLockoutStatus(ip, email);
     if (currentLock.locked) {
@@ -55,6 +57,11 @@ export async function POST(req: Request) {
       password.length > 256
     ) {
       return fail("Invalid email or password format", 400);
+    }
+
+    const turnstile = await verifyTurnstileToken(turnstileToken, ip);
+    if (!turnstile.ok) {
+      return fail(turnstile.message || "Bot verification failed", 400);
     }
 
     const anonClient = createClient(
