@@ -83,7 +83,11 @@ export function AdminAuthProvider({ children }) {
     });
     const json = await res.json();
     if (!res.ok || !json?.success) {
-      throw new Error(json?.message || "Invalid email or password.");
+      const err = new Error(json?.message || "Invalid email or password.");
+      err.retryAfterSec = json?.retryAfterSec || 0;
+      err.lockedUntil = json?.lockedUntil || null;
+      err.attemptsRemaining = json?.attemptsRemaining;
+      throw err;
     }
 
     const { error } = await supabase.auth.setSession(json.data.session);

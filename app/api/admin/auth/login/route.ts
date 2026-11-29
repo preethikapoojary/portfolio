@@ -1,45 +1,60 @@
 import { NextResponse } from "next/server";
 import { createClient } from "@supabase/supabase-js";
 import { getServiceSupabase, fail, logAdminActivity } from "@/lib/adminAuth";
-import { checkRateLimit, getClientIp } from "@/lib/rateLimit";
+import { getClientIp } from "@/lib/rateLimit";
+import {
+  clearLoginLockout,
+  getLoginLockoutStatus,
+  recordFailedLoginAttempt,
+} from "@/lib/loginLockout";
 import { EMAIL_RE, containsUnsafeScript } from "@/utils/validation";
 
-const WINDOW_MS = 15 * 60 * 1000; // 15 minutes
-const MAX_ATTEMPTS = 5;
+function formatLockMessage(retryAfterSec: number) {
+  const mins = Math.floor(retryAfterSec / 60);
+  const secs = retryAfterSec % 60;
+  const formatted = `${mins}:${String(secs).padStart(2, "0")}`;
+  return `Too many wrong password attempts. Login is locked for ${formatted}.`;
+}
+
+export async function GET(req: Request) {
+  const ip = getClientIp(req);
+  const { searchParams } = new URL(req.url);
+  const email = String(searchParams.get("email") || "").trim().toLowerCase();
+  const status = await getLoginLockoutStatus(ip, email || undefined);
+  return NextResponse.json({ success: true, data: status });
+}
 
 export async function POST(req: Request) {
   try {
     const ip = getClientIp(req);
-    const ipLimit = checkRateLimit(`login:ip:${ip}`, MAX_ATTEMPTS, WINDOW_MS);
-    if (!ipLimit.allowed) {
-      return NextResponse.json(
-        {
-          success: false,
-          message: `Too many login attempts. Please try again in ${ipLimit.retryAfterSec}s.`,
-        },
-        { status: 429, headers: { "Retry-After": String(ipLimit.retryAfterSec) } }
-      );
-    }
-
     const body = await req.json();
     const email = String(body?.email || "").trim().toLowerCase();
     const password = String(body?.password || "");
-    if (!email || !password) {
-      return fail("Email and password are required", 400);
-    }
-    if (!EMAIL_RE.test(email) || containsUnsafeScript(email) || containsUnsafeScript(password) || password.length > 256) {
-      return fail("Invalid email or password format", 400);
-    }
 
-    const emailLimit = checkRateLimit(`login:email:${email}`, MAX_ATTEMPTS, WINDOW_MS);
-    if (!emailLimit.allowed) {
+    const currentLock = await getLoginLockoutStatus(ip, email);
+    if (currentLock.locked) {
       return NextResponse.json(
         {
           success: false,
-          message: `Too many login attempts for this account. Please try again in ${emailLimit.retryAfterSec}s.`,
+          message: formatLockMessage(currentLock.retryAfterSec),
+          retryAfterSec: currentLock.retryAfterSec,
+          lockedUntil: currentLock.lockedUntil,
+          attemptsRemaining: 0,
         },
-        { status: 429, headers: { "Retry-After": String(emailLimit.retryAfterSec) } }
+        { status: 429, headers: { "Retry-After": String(currentLock.retryAfterSec) } }
       );
+    }
+
+    if (!email || !password) {
+      return fail("Email and password are required", 400);
+    }
+    if (
+      !EMAIL_RE.test(email) ||
+      containsUnsafeScript(email) ||
+      containsUnsafeScript(password) ||
+      password.length > 256
+    ) {
+      return fail("Invalid email or password format", 400);
     }
 
     const anonClient = createClient(
@@ -50,7 +65,29 @@ export async function POST(req: Request) {
 
     const { data, error } = await anonClient.auth.signInWithPassword({ email, password });
     if (error || !data?.session || !data?.user) {
-      return fail("Invalid email or password", 401);
+      const updated = await recordFailedLoginAttempt(ip, email);
+      if (updated.locked) {
+        return NextResponse.json(
+          {
+            success: false,
+            message: formatLockMessage(updated.retryAfterSec),
+            retryAfterSec: updated.retryAfterSec,
+            lockedUntil: updated.lockedUntil,
+            attemptsRemaining: 0,
+          },
+          { status: 429, headers: { "Retry-After": String(updated.retryAfterSec) } }
+        );
+      }
+      return NextResponse.json(
+        {
+          success: false,
+          message: `Invalid email or password. ${updated.attemptsRemaining} ${
+            updated.attemptsRemaining === 1 ? "attempt" : "attempts"
+          } remaining before a 2-minute lockout.`,
+          attemptsRemaining: updated.attemptsRemaining,
+        },
+        { status: 401 }
+      );
     }
 
     const serviceClient = getServiceSupabase();
@@ -62,8 +99,23 @@ export async function POST(req: Request) {
 
     const isAdmin = !!adminRow || data.user.app_metadata?.is_admin === true;
     if (!isAdmin) {
+      const updated = await recordFailedLoginAttempt(ip, email);
+      if (updated.locked) {
+        return NextResponse.json(
+          {
+            success: false,
+            message: formatLockMessage(updated.retryAfterSec),
+            retryAfterSec: updated.retryAfterSec,
+            lockedUntil: updated.lockedUntil,
+            attemptsRemaining: 0,
+          },
+          { status: 429, headers: { "Retry-After": String(updated.retryAfterSec) } }
+        );
+      }
       return fail("Unauthorized: not an admin account", 403);
     }
+
+    await clearLoginLockout(ip, email);
 
     await logAdminActivity(
       { id: data.user.id, email: data.user.email || email },

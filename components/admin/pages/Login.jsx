@@ -1,10 +1,17 @@
 'use client';
 
-import { useEffect, useState } from 'react';
+import { useCallback, useEffect, useState } from 'react';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
-import { FiArrowLeft } from 'react-icons/fi';
+import { FiArrowLeft, FiLock } from 'react-icons/fi';
 import { useAuth } from '@/context/AdminAuthContext';
+
+function formatCountdown(sec) {
+  const s = Math.max(0, Number(sec) || 0);
+  const mins = Math.floor(s / 60);
+  const rem = s % 60;
+  return `${mins}:${String(rem).padStart(2, '0')}`;
+}
 
 export default function Login() {
   const { login, isAuthenticated, loading: authLoading } = useAuth();
@@ -12,6 +19,30 @@ export default function Login() {
   const [form, setForm] = useState({ email: '', password: '' });
   const [error, setError] = useState('');
   const [loading, setLoading] = useState(false);
+  const [lockedUntil, setLockedUntil] = useState(null);
+  const [remainingSec, setRemainingSec] = useState(0);
+
+  const syncServerLockout = useCallback(async (emailValue = '') => {
+    try {
+      const q = emailValue ? `?email=${encodeURIComponent(emailValue.trim())}` : '';
+      const res = await fetch(`/api/admin/auth/login${q}`, { cache: 'no-store' });
+      const json = await res.json();
+      const info = json?.data;
+      if (info?.locked && info?.retryAfterSec > 0) {
+        const until = info.lockedUntil || Date.now() + info.retryAfterSec * 1000;
+        setLockedUntil(until);
+        setRemainingSec(info.retryAfterSec);
+        setError(
+          `Too many wrong password attempts. Please wait ${formatCountdown(info.retryAfterSec)} before trying again.`
+        );
+      } else {
+        setLockedUntil(null);
+        setRemainingSec(0);
+      }
+    } catch {
+      // ignore network errors on status check
+    }
+  }, []);
 
   useEffect(() => {
     if (!authLoading && isAuthenticated) {
@@ -19,14 +50,42 @@ export default function Login() {
     }
   }, [authLoading, isAuthenticated, router]);
 
+  useEffect(() => {
+    syncServerLockout();
+  }, [syncServerLockout]);
+
+  useEffect(() => {
+    if (!lockedUntil) return undefined;
+    const tick = () => {
+      const sec = Math.max(0, Math.ceil((lockedUntil - Date.now()) / 1000));
+      setRemainingSec(sec);
+      if (sec <= 0) {
+        setLockedUntil(null);
+        setError('');
+        syncServerLockout(form.email);
+      }
+    };
+    tick();
+    const timer = setInterval(tick, 1000);
+    return () => clearInterval(timer);
+  }, [lockedUntil, form.email, syncServerLockout]);
+
+  const isLocked = remainingSec > 0;
+
   const submit = async (e) => {
     e.preventDefault();
+    if (isLocked) return;
     setError('');
     setLoading(true);
     try {
       await login(form.email, form.password);
       router.replace('/admin');
     } catch (err) {
+      if (err?.retryAfterSec > 0) {
+        const until = err.lockedUntil || Date.now() + err.retryAfterSec * 1000;
+        setLockedUntil(until);
+        setRemainingSec(err.retryAfterSec);
+      }
       setError(err?.message || 'Invalid email or password.');
     } finally {
       setLoading(false);
@@ -58,9 +117,11 @@ export default function Login() {
             id="email"
             type="email"
             required
+            disabled={isLocked}
             value={form.email}
             onChange={(e) => setForm({ ...form, email: e.target.value })}
-            className="input mb-5"
+            onBlur={() => syncServerLockout(form.email)}
+            className="input mb-5 disabled:opacity-60"
           />
 
           <div className="mb-1.5 flex items-center justify-between">
@@ -78,15 +139,34 @@ export default function Login() {
             id="password"
             type="password"
             required
+            disabled={isLocked}
             value={form.password}
             onChange={(e) => setForm({ ...form, password: e.target.value })}
-            className="input mb-6"
+            className="input mb-6 disabled:opacity-60"
           />
 
-          {error && <p className="mb-4 text-xs text-red-700">{error}</p>}
+          {isLocked ? (
+            <div className="mb-4 flex items-center gap-2.5 border border-red-200 bg-red-50 px-3.5 py-2.5 text-xs text-red-700">
+              <FiLock size={14} className="shrink-0" />
+              <span>
+                Too many wrong password attempts. Try again in{' '}
+                <strong className="font-mono">{formatCountdown(remainingSec)}</strong>.
+              </span>
+            </div>
+          ) : (
+            error && <p className="mb-4 text-xs text-red-700">{error}</p>
+          )}
 
-          <button type="submit" disabled={loading} className="btn-primary w-full py-3">
-            {loading ? 'Signing in…' : 'Sign In'}
+          <button
+            type="submit"
+            disabled={loading || isLocked}
+            className="btn-primary w-full py-3 disabled:cursor-not-allowed disabled:opacity-50"
+          >
+            {isLocked
+              ? `Locked (${formatCountdown(remainingSec)})`
+              : loading
+                ? 'Signing in…'
+                : 'Sign In'}
           </button>
         </form>
       </div>
