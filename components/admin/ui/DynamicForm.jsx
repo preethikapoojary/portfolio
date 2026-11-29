@@ -1,5 +1,6 @@
 'use client';
 import { useEffect, useState } from 'react';
+import { FiArrowDown, FiArrowUp } from 'react-icons/fi';
 import ImageUploader from './ImageUploader';
 import PdfUploader from './PdfUploader';
 import RichTextEditor from './RichTextEditor';
@@ -214,15 +215,51 @@ function renderField(field, values, set) {
     case 'pdf':
       return <PdfUploader value={value} onChange={(media) => set(field.key, media)} />;
 
-    case 'images':
+    case 'images': {
+      const items = value || [];
+      const moveItem = (idx, dir) => {
+        const target = idx + dir;
+        if (target < 0 || target >= items.length) return;
+        const next = [...items];
+        const [moved] = next.splice(idx, 1);
+        next.splice(target, 0, moved);
+        set(field.key, next);
+      };
       return (
         <div className="space-y-4">
-          {(value || []).map((img, i) => (
+          {items.map((img, i) => (
             <div key={i} className="space-y-2 border border-[#DCD9D1] bg-[#E9E5DC]/20 p-3">
+              <div className="flex items-center justify-between text-[11px] font-medium text-[#89877F]">
+                <span className="font-mono">Order #{i + 1}</span>
+                {items.length > 1 && (
+                  <div className="flex items-center gap-1">
+                    <button
+                      type="button"
+                      disabled={i === 0}
+                      onClick={() => moveItem(i, -1)}
+                      className="rounded border border-[#DCD9D1] bg-[#F6F4EF] p-1 text-[#89877F] transition-colors hover:border-[#22221F] hover:text-[#22221F] disabled:opacity-30"
+                      title="Move up"
+                      aria-label="Move up"
+                    >
+                      <FiArrowUp size={12} />
+                    </button>
+                    <button
+                      type="button"
+                      disabled={i === items.length - 1}
+                      onClick={() => moveItem(i, 1)}
+                      className="rounded border border-[#DCD9D1] bg-[#F6F4EF] p-1 text-[#89877F] transition-colors hover:border-[#22221F] hover:text-[#22221F] disabled:opacity-30"
+                      title="Move down"
+                      aria-label="Move down"
+                    >
+                      <FiArrowDown size={12} />
+                    </button>
+                  </div>
+                )}
+              </div>
               <ImageUploader
                 value={img}
                 onChange={(media) => {
-                  const next = [...(value || [])];
+                  const next = [...items];
                   if (media) next[i] = { ...media, caption: img?.caption || media.caption || '' };
                   else next.splice(i, 1);
                   set(field.key, next);
@@ -234,16 +271,17 @@ function renderField(field, values, set) {
                 placeholder="Caption / figcaption (optional)"
                 value={img?.caption ?? img?.alt ?? ''}
                 onChange={(e) => {
-                  const next = [...(value || [])];
+                  const next = [...items];
                   next[i] = { ...img, caption: e.target.value, alt: e.target.value };
                   set(field.key, next);
                 }}
               />
             </div>
           ))}
-          <ImageUploader value={null} onChange={(media) => media && set(field.key, [...(value || []), media])} />
+          <ImageUploader value={null} onChange={(media) => media && set(field.key, [...items, media])} />
         </div>
       );
+    }
 
     case 'custom':
       return field.render(value, (v) => set(field.key, v));

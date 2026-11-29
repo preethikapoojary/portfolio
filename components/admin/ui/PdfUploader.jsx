@@ -101,8 +101,8 @@ export default function PdfUploader({ value, onChange, folder = 'portfolio/docum
       <AssetPickerModal
         isOpen={pickerOpen}
         onClose={() => setPickerOpen(false)}
-        defaultCategory="documents"
-        title="Select PDF from /public/assets"
+        defaultCategory="all"
+        title="Select Document / Asset"
         onSelect={(assetPath) =>
           onChange({ url: assetPath, publicId: null, alt: value?.alt || '' })
         }

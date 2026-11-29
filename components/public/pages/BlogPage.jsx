@@ -14,15 +14,15 @@ export default function BlogPage() {
     <div className="mx-auto max-w-6xl px-6 pb-20 sm:px-8">
       <PageHeader
         eyebrow="Writing"
-        title="Articles & Notes"
+        title={!loading && posts ? `My Blogs (${posts.length})` : 'My Blogs'}
         description="Technical notes, learnings, and project reflections."
       />
 
       {loading ? (
-        <p className="py-12 text-sm text-[#89877F]">Loading articles…</p>
+        <p className="py-12 text-sm text-[#89877F]">Loading blogs…</p>
       ) : !posts?.length ? (
         <div className="py-16">
-          <p className="font-display text-2xl text-[#22221F]">No articles published yet.</p>
+          <p className="font-display text-2xl text-[#22221F]">No blogs published yet.</p>
           <p className="mt-2 text-sm text-[#89877F]">
             Check back later for technical writing and project notes.
           </p>

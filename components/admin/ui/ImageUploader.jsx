@@ -136,8 +136,8 @@ export default function ImageUploader({ value, onChange, folder = 'portfolio/ima
       <AssetPickerModal
         isOpen={pickerOpen}
         onClose={() => setPickerOpen(false)}
-        defaultCategory={isCertificateFolder ? 'documents' : 'images'}
-        title={isCertificateFolder ? 'Select Certificate Image' : 'Select Image from /public/assets'}
+        defaultCategory="all"
+        title={isCertificateFolder ? 'Select Certificate Image' : 'Select Asset'}
         onSelect={(assetPath) =>
           onChange({ url: assetPath, publicId: null, alt: value?.alt || '' })
         }

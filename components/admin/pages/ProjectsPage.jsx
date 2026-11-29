@@ -1,11 +1,145 @@
 'use client';
+import { useEffect, useState } from 'react';
+import { FiCheck, FiPlus, FiX } from 'react-icons/fi';
 import CrudModulePage from '@/components/admin/ui/CrudModulePage';
-import { projectsApi } from '@/lib/adminApi/endpoints';
+import { projectCategoriesApi, projectsApi } from '@/lib/adminApi/endpoints';
+
+function CategorySelectField({ value, onChange }) {
+  const [categories, setCategories] = useState([]);
+  const [adding, setAdding] = useState(false);
+  const [newName, setNewName] = useState('');
+  const [saving, setSaving] = useState(false);
+  const [error, setError] = useState('');
+
+  useEffect(() => {
+    let active = true;
+    projectCategoriesApi
+      .list()
+      .then((res) => {
+        if (active && Array.isArray(res?.data)) {
+          setCategories(res.data);
+        }
+      })
+      .catch(() => {});
+    return () => {
+      active = false;
+    };
+  }, []);
+
+  const options = Array.from(
+    new Set([
+      ...categories,
+      ...(value && value.trim() ? [value.trim()] : []),
+    ])
+  );
+
+  const handleAddCategory = async () => {
+    const trimmed = newName.trim();
+    if (!trimmed) return;
+    setSaving(true);
+    setError('');
+    try {
+      const res = await projectCategoriesApi.create(trimmed);
+      if (Array.isArray(res?.data)) {
+        setCategories(res.data);
+      } else {
+        setCategories((prev) => Array.from(new Set([...prev, trimmed])));
+      }
+      onChange(trimmed);
+      setNewName('');
+      setAdding(false);
+    } catch (err) {
+      setError(err?.response?.data?.message || 'Failed to add category');
+    } finally {
+      setSaving(false);
+    }
+  };
+
+  return (
+    <div className="space-y-2">
+      <div className="flex items-center gap-2">
+        <select
+          className="input flex-1"
+          value={value || ''}
+          onChange={(e) => {
+            if (e.target.value === '__ADD_NEW__') {
+              setAdding(true);
+            } else {
+              onChange(e.target.value);
+            }
+          }}
+        >
+          <option value="">Select category…</option>
+          {options.map((cat) => (
+            <option key={cat} value={cat}>
+              {cat}
+            </option>
+          ))}
+          <option value="__ADD_NEW__">+ Add New Category…</option>
+        </select>
+
+        <button
+          type="button"
+          onClick={() => setAdding((v) => !v)}
+          className="btn-secondary inline-flex shrink-0 items-center gap-1 text-xs"
+          title="Add new category"
+        >
+          <FiPlus size={13} /> New
+        </button>
+      </div>
+
+      {adding && (
+        <div className="flex items-center gap-2 border border-[#DCD9D1] bg-[#E9E5DC]/30 p-2">
+          <input
+            type="text"
+            className="input flex-1"
+            placeholder="Enter new category name..."
+            value={newName}
+            onChange={(e) => setNewName(e.target.value)}
+            onKeyDown={(e) => {
+              if (e.key === 'Enter') {
+                e.preventDefault();
+                handleAddCategory();
+              }
+            }}
+          />
+          <button
+            type="button"
+            disabled={saving || !newName.trim()}
+            onClick={handleAddCategory}
+            className="btn-primary inline-flex items-center gap-1 text-xs disabled:opacity-50"
+          >
+            <FiCheck size={13} /> {saving ? 'Saving…' : 'Add'}
+          </button>
+          <button
+            type="button"
+            onClick={() => {
+              setAdding(false);
+              setNewName('');
+              setError('');
+            }}
+            className="btn-secondary p-2 text-xs"
+            aria-label="Cancel"
+          >
+            <FiX size={13} />
+          </button>
+        </div>
+      )}
+
+      {error && <p className="text-xs text-red-600">{error}</p>}
+    </div>
+  );
+}
 
 const fields = [
   { key: 'title', label: 'Title', type: 'text' },
   { key: 'slug', label: 'Slug (optional — auto-generated from title)', type: 'text' },
-  { key: 'category', label: 'Category', type: 'text' },
+  {
+    key: 'category',
+    label: 'Category',
+    type: 'custom',
+    render: (value, onChange) => <CategorySelectField value={value} onChange={onChange} />,
+  },
   { key: 'shortDescription', label: 'Short Description', type: 'textarea', rows: 2 },
   { key: 'longDescription', label: 'Full Description', type: 'richtext' },
   { key: 'coverImage', label: 'Cover Image (shown on the project card — separate from screenshots)', type: 'image' },
@@ -52,7 +186,7 @@ export default function ProjectsPage() {
       emptyValues={{
         title: '',
         slug: '',
-        category: 'General',
+        category: '',
         shortDescription: '',
         longDescription: '',
         coverImage: null,

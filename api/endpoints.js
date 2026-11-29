@@ -20,6 +20,7 @@ export const api = {
   getEducation: () => unwrap(axiosClient.get('/education')),
   getSkills: () => unwrap(axiosClient.get('/skills')),
   getProjects: (params) => unwrap(axiosClient.get('/projects', { params })),
+  getProjectCategories: () => unwrap(axiosClient.get('/project-categories')),
   getProjectBySlug: (slug) => unwrap(axiosClient.get(`/projects/${slug}`)),
   getExperience: () => unwrap(axiosClient.get('/experience')),
   getExperienceById: (id) => unwrap(axiosClient.get(`/experience/${id}`)),

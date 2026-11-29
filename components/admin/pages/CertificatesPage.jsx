@@ -1,6 +1,6 @@
 'use client';
 import { useState } from 'react';
-import { FiCamera, FiFolder, FiTrash2, FiUpload } from 'react-icons/fi';
+import { FiArrowDown, FiArrowUp, FiCamera, FiFolder, FiTrash2, FiUpload } from 'react-icons/fi';
 import CrudModulePage from '@/components/admin/ui/CrudModulePage';
 import IconTooltip from '@/components/admin/ui/IconTooltip';
 import AssetPickerModal from '@/components/admin/ui/AssetPickerModal';
@@ -46,6 +46,15 @@ function EventPhotosEditor({ value, onChange }) {
     onChange(photos.filter((_, i) => i !== idx));
   };
 
+  const movePhoto = (idx, direction) => {
+    const target = idx + direction;
+    if (target < 0 || target >= photos.length) return;
+    const next = [...photos];
+    const [moved] = next.splice(idx, 1);
+    next.splice(target, 0, moved);
+    onChange(next);
+  };
+
   return (
     <div className="space-y-3">
       <div className="flex flex-wrap items-center justify-between gap-2">
@@ -85,6 +94,9 @@ function EventPhotosEditor({ value, onChange }) {
               key={`${photo.publicId || photo.url}-${idx}`}
               className="flex items-center gap-3 border border-[#DCD9D1] bg-[#F6F4EF] p-2.5"
             >
+              <span className="w-6 shrink-0 text-center font-mono text-[11px] font-medium text-[#89877F]">
+                #{idx + 1}
+              </span>
               <img
                 src={photo.url}
                 alt={photo.caption || photo.alt || ''}
@@ -97,6 +109,30 @@ function EventPhotosEditor({ value, onChange }) {
                 value={photo.caption ?? photo.alt ?? ''}
                 onChange={(e) => updateCaption(idx, e.target.value)}
               />
+              <div className="flex shrink-0 items-center gap-1">
+                <IconTooltip label="Move up">
+                  <button
+                    type="button"
+                    disabled={idx === 0}
+                    onClick={() => movePhoto(idx, -1)}
+                    className="rounded border border-[#DCD9D1] p-1.5 text-[#89877F] transition-colors hover:border-[#22221F] hover:text-[#22221F] disabled:opacity-30"
+                    aria-label="Move photo up"
+                  >
+                    <FiArrowUp size={13} />
+                  </button>
+                </IconTooltip>
+                <IconTooltip label="Move down">
+                  <button
+                    type="button"
+                    disabled={idx === photos.length - 1}
+                    onClick={() => movePhoto(idx, 1)}
+                    className="rounded border border-[#DCD9D1] p-1.5 text-[#89877F] transition-colors hover:border-[#22221F] hover:text-[#22221F] disabled:opacity-30"
+                    aria-label="Move photo down"
+                  >
+                    <FiArrowDown size={13} />
+                  </button>
+                </IconTooltip>
+              </div>
               <IconTooltip label="Remove photo">
                 <button
                   type="button"
@@ -115,8 +151,8 @@ function EventPhotosEditor({ value, onChange }) {
       <AssetPickerModal
         isOpen={pickerOpen}
         onClose={() => setPickerOpen(false)}
-        defaultCategory="images"
-        title="Select Event Photo from /public/assets"
+        defaultCategory="all"
+        title="Select Event Photo"
         onSelect={(assetPath) =>
           onChange([...photos, { url: assetPath, publicId: null, caption: '' }])
         }

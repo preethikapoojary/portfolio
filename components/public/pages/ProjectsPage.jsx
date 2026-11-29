@@ -11,11 +11,15 @@ import { getCroppedImageStyle } from '@/utils/croppedImage';
 
 export default function ProjectsPage() {
   const { data: projects, loading } = useFetch(() => api.getProjects(), []);
+  const { data: remoteCategories } = useFetch(() => api.getProjectCategories(), []);
   const [category, setCategory] = useState('All');
 
   const categories = [
     'All',
-    ...new Set((projects || []).map((p) => p.category || 'General')),
+    ...new Set([
+      ...(Array.isArray(remoteCategories) ? remoteCategories : []),
+      ...(projects || []).map((p) => p.category || 'General'),
+    ]),
   ];
   const filtered =
     category === 'All'

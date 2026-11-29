@@ -208,8 +208,8 @@ export default function RichTextEditor({ value, onChange }) {
       <AssetPickerModal
         isOpen={pickerOpen}
         onClose={() => setPickerOpen(false)}
-        defaultCategory="images"
-        title="Insert Image from /public/assets"
+        defaultCategory="all"
+        title="Insert Image from Assets"
         onSelect={(assetPath) => {
           insertImage(assetPath, '');
           setPickerOpen(false);

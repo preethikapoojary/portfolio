@@ -1,6 +1,5 @@
 'use client';
 
-import Link from 'next/link';
 import { FiArrowRight, FiDownload, FiAlertCircle, FiRefreshCw } from 'react-icons/fi';
 import { useSettings } from '@/context/SettingsContext';
 import { getNonEmailSocialLinks } from '@/utils/socialLinks';
@@ -70,13 +69,13 @@ export default function Hero() {
           </p>
 
           <div className="mt-10 flex flex-wrap items-center gap-4">
-            <Link
-              href={hero.ctaLink && hero.ctaLink.startsWith('/') ? hero.ctaLink : '/projects'}
+            <a
+              href={hero.ctaLink && hero.ctaLink !== '/projects' ? hero.ctaLink : '#projects'}
               className="inline-flex items-center gap-2.5 border border-[#22221F] bg-[#22221F] px-7 py-3.5 text-xs font-medium uppercase tracking-[0.14em] text-[#F6F4EF] transition-colors hover:border-[#85806D] hover:bg-[#85806D]"
             >
               {hero.ctaText || 'View Projects'}
               <FiArrowRight size={15} />
-            </Link>
+            </a>
 
             <a
               href={api.downloadResumeUrl()}

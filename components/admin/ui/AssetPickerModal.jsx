@@ -9,7 +9,7 @@ export default function AssetPickerModal({
   onClose,
   onSelect,
   defaultCategory = 'all',
-  title = 'Select Asset from /public/assets',
+  title = 'Select Asset',
 }) {
   const [assets, setAssets] = useState([]);
   const [loading, setLoading] = useState(true);
@@ -17,8 +17,10 @@ export default function AssetPickerModal({
   const [category, setCategory] = useState(defaultCategory);
 
   useEffect(() => {
-    setCategory(defaultCategory);
-  }, [defaultCategory]);
+    if (isOpen) {
+      setCategory(defaultCategory);
+    }
+  }, [isOpen, defaultCategory]);
 
   useEffect(() => {
     if (!isOpen) return undefined;
@@ -78,7 +80,7 @@ export default function AssetPickerModal({
               <span className="truncate">{title}</span>
             </h3>
             <p className="mt-0.5 text-xs text-[#89877F]">
-              Click any file to select it. All files are hosted in /public/assets.
+              Click any file to select it. Includes files from /public/assets and Supabase Storage.
             </p>
           </div>
           <button
@@ -162,6 +164,9 @@ export default function AssetPickerModal({
                         <span className="text-[10px] font-semibold uppercase">PDF DOC</span>
                       </div>
                     )}
+                    <span className="absolute left-1.5 top-1.5 bg-[#22221F]/75 px-1.5 py-0.5 text-[9px] font-medium uppercase tracking-wider text-[#F6F4EF]">
+                      {asset.source === 'supabase' ? 'Supabase' : 'Public'}
+                    </span>
                     <span className="absolute bottom-1.5 right-1.5 bg-[#22221F]/85 px-1.5 py-0.5 text-[10px] font-semibold uppercase text-[#F6F4EF]">
                       {asset.ext}
                     </span>
