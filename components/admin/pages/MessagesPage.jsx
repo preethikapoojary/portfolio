@@ -105,12 +105,12 @@ export default function MessagesPage() {
 
   return (
     <div className="space-y-4">
-      <div className="flex items-center justify-between">
+      <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
         <div>
           <h1 className="text-xl font-semibold">Messages</h1>
           <p className="text-sm text-muted">Contact form submissions from your public site.</p>
         </div>
-        <div className="flex gap-2">
+        <div className="flex flex-wrap gap-2">
           {['all', 'unread', 'read'].map((f) => (
             <button
               key={f}
@@ -135,15 +135,19 @@ export default function MessagesPage() {
             <div
               key={msg._id}
               onClick={() => open(msg)}
-              className={`flex cursor-pointer items-start gap-3 px-5 py-3 hover:bg-slate-50/60 ${
+              className={`flex cursor-pointer items-start gap-3 px-4 py-3.5 hover:bg-slate-50/60 sm:px-5 ${
                 msg.isRead ? '' : 'bg-primary/5'
               }`}
             >
-              <span className="mt-1 text-muted">{msg.isRead ? <FiCheckCircle /> : <FiMail className="text-primary" />}</span>
+              <span className="mt-1 shrink-0 text-muted">
+                {msg.isRead ? <FiCheckCircle /> : <FiMail className="text-primary" />}
+              </span>
               <div className="min-w-0 flex-1">
-                <div className="flex items-center justify-between gap-2">
-                  <div className="flex min-w-0 items-center gap-2">
-                    <p className={`truncate text-sm ${msg.isRead ? '' : 'font-semibold'}`}>{msg.name}</p>
+                <div className="flex flex-wrap items-center justify-between gap-x-2 gap-y-1">
+                  <div className="flex min-w-0 flex-wrap items-center gap-1.5">
+                    <p className={`text-sm text-[#22221F] ${msg.isRead ? 'font-medium' : 'font-semibold'}`}>
+                      {msg.name}
+                    </p>
                     {msg.purpose && (
                       <span className="shrink-0 rounded-full bg-[#E9E5DC] px-2 py-0.5 text-[11px] font-medium text-[#22221F]">
                         {msg.purpose}
@@ -153,11 +157,13 @@ export default function MessagesPage() {
                       <span className="hidden truncate text-xs text-muted sm:inline">· {msg.company}</span>
                     )}
                   </div>
-                  <span className="shrink-0 text-xs text-muted">{new Date(msg.createdAt).toLocaleDateString()}</span>
+                  <span className="shrink-0 text-xs text-muted">
+                    {new Date(msg.createdAt).toLocaleDateString()}
+                  </span>
                 </div>
-                <p className="truncate text-xs text-muted">{msg.message}</p>
+                <p className="mt-1 truncate text-xs text-muted">{msg.message}</p>
               </div>
-              <div className="flex shrink-0 gap-1">
+              <div className="flex shrink-0 items-center gap-1">
                 <IconTooltip label={msg.isRead ? 'Mark as unread' : 'Mark as read'}>
                   <button
                     onClick={(e) => toggleRead(msg, e)}
@@ -284,7 +290,7 @@ export default function MessagesPage() {
                 {replyHref && (
                   <a
                     href={replyHref}
-                    className="btn-primary inline-flex items-center gap-2 text-xs"
+                    className="btn-primary inline-flex items-center justify-center gap-2 text-xs"
                   >
                     <FiSend size={13} />
                     Reply via Email
@@ -300,7 +306,7 @@ export default function MessagesPage() {
                       setTimeout(() => setCopiedEmail(false), 1500);
                     } catch {}
                   }}
-                  className="btn-secondary inline-flex items-center gap-1.5 text-xs"
+                  className="btn-secondary inline-flex items-center justify-center gap-1.5 text-xs"
                 >
                   {copiedEmail ? <FiCheck size={13} /> : <FiCopy size={13} />}
                   {copiedEmail ? 'Copied Email' : 'Copy Email'}
@@ -312,7 +318,7 @@ export default function MessagesPage() {
                     await toggleRead(viewing, e);
                     setViewing((v) => (v ? { ...v, isRead: !v.isRead } : null));
                   }}
-                  className="btn-secondary ml-auto inline-flex items-center gap-1.5 text-xs"
+                  className="btn-secondary inline-flex items-center justify-center gap-1.5 text-xs"
                 >
                   {viewing.isRead ? <FiMail size={13} /> : <FiCheckCircle size={13} />}
                   {viewing.isRead ? 'Mark Unread' : 'Mark Read'}
