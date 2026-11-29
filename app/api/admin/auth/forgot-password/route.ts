@@ -2,6 +2,7 @@ import { NextResponse } from "next/server";
 import { createClient } from "@supabase/supabase-js";
 import { getServiceSupabase, fail } from "@/lib/adminAuth";
 import { checkRateLimit, getClientIp } from "@/lib/rateLimit";
+import { getLoginLockoutStatus } from "@/lib/loginLockout";
 import { EMAIL_RE, containsUnsafeScript } from "@/utils/validation";
 
 const WINDOW_MS = 15 * 60 * 1000; // 15 minutes
@@ -10,6 +11,22 @@ const MAX_ATTEMPTS = 3;
 export async function POST(req: Request) {
   try {
     const ip = getClientIp(req);
+    const currentLock = await getLoginLockoutStatus(ip);
+    if (currentLock.locked) {
+      const mins = Math.floor(currentLock.retryAfterSec / 60);
+      const secs = currentLock.retryAfterSec % 60;
+      const formatted = `${mins}:${String(secs).padStart(2, "0")}`;
+      return NextResponse.json(
+        {
+          success: false,
+          message: `Too many wrong password attempts. Password reset is locked for ${formatted}.`,
+          retryAfterSec: currentLock.retryAfterSec,
+          lockedUntil: currentLock.lockedUntil,
+        },
+        { status: 429, headers: { "Retry-After": String(currentLock.retryAfterSec) } }
+      );
+    }
+
     const ipLimit = checkRateLimit(`forgot-pwd:ip:${ip}`, MAX_ATTEMPTS, WINDOW_MS);
     if (!ipLimit.allowed) {
       return NextResponse.json(
