@@ -64,8 +64,13 @@ html.dark body:not(.admin-body) .bg-\[\#E9E5DC\]\/70 {
 
 html.dark body:not(.admin-body) .text-\[\#22221F\],
 html.dark body:not(.admin-body) .text-\[\#22221F\]\/80,
-html.dark body:not(.admin-body) .text-\[\#22221F\]\/85 {
+html.dark body:not(.admin-body) .text-\[\#22221F\]\/85,
+html.dark body:not(.admin-body) .hover\:text-\[\#22221F\]:hover {
   color: #F2EFE9;
+}
+
+html.dark body:not(.admin-body) .hover\:border-\[\#22221F\]:hover {
+  border-color: #F2EFE9;
 }
 
 html.dark body:not(.admin-body) .text-\[\#89877F\] {
