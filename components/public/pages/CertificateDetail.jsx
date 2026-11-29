@@ -2,7 +2,7 @@
 
 import { useState } from 'react';
 import Link from 'next/link';
-import { FiArrowLeft, FiDownload, FiExternalLink } from 'react-icons/fi';
+import { FiArrowLeft, FiArrowRight, FiDownload, FiExternalLink } from 'react-icons/fi';
 import { useFetch } from '@/hooks/useFetch';
 import api from '@/api/endpoints';
 import ShareMenu from '@/components/public/common/ShareMenu';
@@ -109,18 +109,26 @@ export default function CertificateDetail({ slug }) {
         </div>
       )}
 
+      {cert.experienceSlug && (
+        <div className="mt-6 flex justify-center">
+          <Link href={`/experience/${cert.experienceSlug}`} className="editorial-link text-sm">
+            View Experience <FiArrowRight size={14} />
+          </Link>
+        </div>
+      )}
+
       {cert.eventPhotos?.length > 0 && (
         <section className="mt-12 border-t border-[#DCD9D1] pt-10">
-          <h2 className="font-display text-2xl font-medium tracking-tight text-[#22221F] sm:text-3xl">
+          <h2 className="text-center font-display text-2xl font-medium tracking-tight text-[#22221F] sm:text-3xl">
             {cert.galleryHeading || 'Event Photos'}
           </h2>
-          <div className="mt-6 grid gap-6 sm:grid-cols-2">
+          <div className="mt-8 space-y-8">
             {cert.eventPhotos.map((photo, idx) => {
               const caption = photo.caption || photo.alt || '';
               return (
                 <figure
                   key={`${photo.publicId || photo.url}-${idx}`}
-                  className="overflow-hidden border border-[#DCD9D1] bg-[#E9E5DC]/35 p-2.5"
+                  className="overflow-hidden border border-[#DCD9D1] bg-[#E9E5DC]/35 p-3 sm:p-4"
                 >
                   <button
                     type="button"
@@ -130,11 +138,11 @@ export default function CertificateDetail({ slug }) {
                     <img
                       src={photo.url}
                       alt={caption || `${cert.title} event photo ${idx + 1}`}
-                      className="aspect-[4/3] w-full object-cover transition-transform duration-500 hover:scale-[1.02]"
+                      className="mx-auto max-h-[70vh] w-full object-contain transition-transform duration-500 hover:scale-[1.01]"
                     />
                   </button>
                   {caption && (
-                    <figcaption className="mt-2.5 px-1 text-xs leading-relaxed text-[#89877F]">
+                    <figcaption className="mt-3 text-center text-xs leading-relaxed text-[#89877F]">
                       {caption}
                     </figcaption>
                   )}

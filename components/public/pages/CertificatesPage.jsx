@@ -34,9 +34,9 @@ export default function CertificatesPage() {
             const certPath = `/certificates/${cert.slug || cert._id}`;
             const photoCount = Array.isArray(cert.eventPhotos) ? cert.eventPhotos.length : 0;
             return (
-              <article key={cert._id} className="flex flex-col">
+              <article key={cert._id} className="flex flex-col border border-[#DCD9D1] bg-[#F6F4EF] p-5">
                 {cert.image?.url && (
-                  <div className="group/img mb-4 block overflow-hidden border border-[#DCD9D1] bg-[#E9E5DC]/40 p-2">
+                  <div className="group/img mb-4 block overflow-hidden border border-[#DCD9D1] bg-[#E9E5DC]/25 p-2">
                     <img
                       src={cert.image.url}
                       alt={cert.title}
@@ -75,7 +75,7 @@ export default function CertificatesPage() {
                 </div>
 
                 {photoCount > 0 && (
-                  <div className="mt-3">
+                  <div className="mt-3 flex justify-center">
                     <span className="inline-flex items-center gap-1.5 rounded-full border border-[#DCD9D1] bg-[#E9E5DC]/45 px-3 py-1 text-xs font-medium text-[#22221F]">
                       <FiCamera size={12} className="text-[#85806D]" />
                       {photoCount} Event {photoCount === 1 ? 'Photo' : 'Photos'}

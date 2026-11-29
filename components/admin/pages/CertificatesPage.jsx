@@ -27,16 +27,18 @@ function ExperienceLinkSelect({ value, onChange }) {
 
   return (
     <select
-      className="input"
+      className="input w-full min-w-0 max-w-full truncate"
       value={value || ''}
       onChange={(e) => onChange(e.target.value)}
     >
       <option value="">None (no linked experience)</option>
       {experiences.map((exp) => {
         const expSlug = exp.slug || exp._id;
+        const fullLabel = `${exp.role}${exp.company ? ` — ${exp.company}` : ''}`;
+        const shortLabel = fullLabel.length > 58 ? `${fullLabel.slice(0, 55)}…` : fullLabel;
         return (
-          <option key={exp._id || expSlug} value={expSlug}>
-            {exp.role}{exp.company ? ` — ${exp.company}` : ''}
+          <option key={exp._id || expSlug} value={expSlug} title={fullLabel}>
+            {shortLabel}
           </option>
         );
       })}
