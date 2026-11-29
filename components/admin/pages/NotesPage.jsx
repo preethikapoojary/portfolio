@@ -5,6 +5,7 @@ import {
   FiEdit,
   FiEye,
   FiFileText,
+  FiFolder,
   FiImage,
   FiPlus,
   FiTrash2,
@@ -13,6 +14,7 @@ import { notesApi } from '@/lib/adminApi/endpoints';
 import axiosClient from '@/lib/adminApi/axiosClient';
 import SearchBar from '@/components/admin/ui/SearchBar';
 import AdminDrawer from '@/components/admin/ui/AdminDrawer';
+import AssetPickerModal from '@/components/admin/ui/AssetPickerModal';
 import Modal from '@/components/admin/ui/Modal';
 
 function MarkdownPreview({ content }) {
@@ -115,6 +117,7 @@ export default function NotesPage() {
   const [previewMode, setPreviewMode] = useState(false);
   const [saveStatus, setSaveStatus] = useState('Saved');
   const [deleteTarget, setDeleteTarget] = useState(null);
+  const [assetPickerOpen, setAssetPickerOpen] = useState(false);
 
   const [searchQuery, setSearchQuery] = useState('');
   const [activeNotebook, setActiveNotebook] = useState(null);
@@ -541,23 +544,32 @@ export default function NotesPage() {
                 </div>
 
                 <div>
-                  <div className="mb-1.5 flex items-center justify-between">
+                  <div className="mb-1.5 flex flex-wrap items-center justify-between gap-2">
                     <label className="label !mb-0" htmlFor="note-content">
                       Content (Markdown supported)
                     </label>
-                    <label className="btn-secondary inline-flex cursor-pointer items-center gap-1.5 !px-2.5 !py-1">
-                      <FiImage size={13} /> Insert Image
-                      <input
-                        type="file"
-                        accept="image/*"
-                        onChange={(e) => {
-                          const file = e.target.files?.[0];
-                          if (file) uploadImageFile(file);
-                          e.target.value = '';
-                        }}
-                        className="hidden"
-                      />
-                    </label>
+                    <div className="flex flex-wrap items-center gap-2">
+                      <button
+                        type="button"
+                        onClick={() => setAssetPickerOpen(true)}
+                        className="btn-secondary inline-flex items-center gap-1.5 !px-2.5 !py-1"
+                      >
+                        <FiFolder size={13} /> Assets
+                      </button>
+                      <label className="btn-secondary inline-flex cursor-pointer items-center gap-1.5 !px-2.5 !py-1">
+                        <FiImage size={13} /> Insert Image
+                        <input
+                          type="file"
+                          accept="image/*"
+                          onChange={(e) => {
+                            const file = e.target.files?.[0];
+                            if (file) uploadImageFile(file);
+                            e.target.value = '';
+                          }}
+                          className="hidden"
+                        />
+                      </label>
+                    </div>
                   </div>
                   <textarea
                     id="note-content"
@@ -590,6 +602,29 @@ export default function NotesPage() {
           </div>
         </AdminDrawer>
       )}
+
+      {/* Asset Picker Modal for Notes */}
+      <AssetPickerModal
+        isOpen={assetPickerOpen}
+        onClose={() => setAssetPickerOpen(false)}
+        defaultCategory="all"
+        title="Insert Asset into Note"
+        onSelect={(assetPath) => {
+          const isPdf = /\.pdf(\?|$)/i.test(assetPath);
+          const snippet = isPdf
+            ? `\n[Document](${assetPath})\n`
+            : `\n![Image](${assetPath})\n`;
+          const textarea = textareaRef.current;
+          if (textarea) {
+            const start = textarea.selectionStart;
+            const end = textarea.selectionEnd;
+            setContent((prev) => prev.substring(0, start) + snippet + prev.substring(end));
+          } else {
+            setContent((prev) => prev + snippet);
+          }
+          setSaveStatus('Unsaved');
+        }}
+      />
 
       {/* Move to Trash Confirmation */}
       {deleteTarget && (

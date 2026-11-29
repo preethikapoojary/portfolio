@@ -20,7 +20,7 @@ export async function GET(req: Request) {
         supabase.from("experience").select("id, entry_type, company, role, title, archived_at, updated_at").eq("is_archived", true),
         supabase.from("certificates").select("id, title, issuer, archived_at, updated_at").eq("is_archived", true),
         supabase.from("blog_posts").select("id, title, category, archived_at, updated_at").eq("is_archived", true),
-        supabase.from("testimonials").select("id, name, role, company, archived_at, updated_at").eq("is_archived", true),
+        supabase.from("testimonials").select("id, name, role, archived_at, updated_at").eq("is_archived", true),
         supabase.from("contact_messages").select("id, name, email, subject, archived_at, updated_at").eq("is_archived", true),
         supabase.from("admin_notes").select("id, title, notebook, archived_at, updated_at").eq("is_archived", true),
       ]);
@@ -48,7 +48,7 @@ export async function GET(req: Request) {
       items.push({ id: r.id, module: "blog", moduleLabel: "Blog Post", title: r.title, subtitle: r.category || "", archivedAt: r.archived_at || r.updated_at });
     }
     for (const r of testimonials.data || []) {
-      items.push({ id: r.id, module: "testimonials", moduleLabel: "Testimonial", title: r.name, subtitle: [r.role, r.company].filter(Boolean).join(" · "), archivedAt: r.archived_at || r.updated_at });
+      items.push({ id: r.id, module: "testimonials", moduleLabel: "Testimonial", title: r.name, subtitle: r.role || "", archivedAt: r.archived_at || r.updated_at });
     }
     for (const r of messages.data || []) {
       items.push({ id: r.id, module: "messages", moduleLabel: "Message", title: r.subject || r.name, subtitle: r.email, archivedAt: r.archived_at || r.updated_at });
