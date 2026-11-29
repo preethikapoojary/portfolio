@@ -47,23 +47,22 @@ export default function ExperiencePage() {
             {experience.map((exp) => {
               const coverMedia = getExperienceCoverMedia(exp);
               const coverUrl = coverMedia?.url || '';
-              const detailHref = `/experience/${exp.slug || exp._id}`;
+              const detailHref = `/experience/${exp.slug}`;
               return (
               <article
                 key={exp._id}
                 className="grid items-start gap-8 py-10 first:pt-0 last:pb-0 lg:grid-cols-12 lg:gap-12"
               >
                 <div className="hidden lg:col-span-5 lg:block">
-                  <Link
-                    href={detailHref}
-                    className="group block overflow-hidden border border-[#DCD9D1] bg-[#E9E5DC]/40"
+                  <div
+                    className="group/img block overflow-hidden border border-[#DCD9D1] bg-[#E9E5DC]/40"
                   >
                     {coverUrl ? (
                       <img
                         src={coverUrl}
                         alt={exp.role}
                         style={getCroppedImageStyle(coverMedia)}
-                        className="aspect-[16/10] w-full object-cover transition-transform duration-500 group-hover:scale-[1.02]"
+                        className="aspect-[16/10] w-full object-cover transition-transform duration-500 group-hover/img:scale-[1.02]"
                       />
                     ) : (
                       <div className="flex aspect-[16/10] items-center justify-center bg-[#E9E5DC] p-6 text-center">
@@ -72,7 +71,7 @@ export default function ExperiencePage() {
                         </span>
                       </div>
                     )}
-                  </Link>
+                  </div>
                   <div className="mt-3.5">
                     <p className="text-xs font-medium uppercase tracking-[0.14em] text-[#89877F]">
                       {formatDateRange(exp.startDate, exp.endDate, exp.isCurrent)}
@@ -92,16 +91,15 @@ export default function ExperiencePage() {
                   </Link>
 
                   <div className="my-4 lg:hidden">
-                    <Link
-                      href={detailHref}
-                      className="group block overflow-hidden border border-[#DCD9D1] bg-[#E9E5DC]/40"
+                    <div
+                      className="group/img block overflow-hidden border border-[#DCD9D1] bg-[#E9E5DC]/40"
                     >
                       {coverUrl ? (
                         <img
                           src={coverUrl}
                           alt={exp.role}
                           style={getCroppedImageStyle(coverMedia)}
-                          className="aspect-[16/10] w-full object-cover transition-transform duration-500 group-hover:scale-[1.02]"
+                          className="aspect-[16/10] w-full object-cover transition-transform duration-500 group-hover/img:scale-[1.02]"
                         />
                       ) : (
                         <div className="flex aspect-[16/10] items-center justify-center bg-[#E9E5DC] p-6 text-center">
@@ -110,7 +108,7 @@ export default function ExperiencePage() {
                           </span>
                         </div>
                       )}
-                    </Link>
+                    </div>
                     <div className="mt-3">
                       <p className="text-xs font-medium uppercase tracking-[0.14em] text-[#89877F]">
                         {formatDateRange(exp.startDate, exp.endDate, exp.isCurrent)}

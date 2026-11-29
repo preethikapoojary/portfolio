@@ -9,6 +9,11 @@ import {
 } from "@/lib/adminAuth";
 import { rowToCamel, rowsToCamel, camelToRow, slugify } from "@/lib/mappers";
 import {
+  attachExperienceSlug,
+  getCertificateExperienceMap,
+  setCertificateExperienceSlug,
+} from "@/lib/certificateExperience";
+import {
   handleJsonPublicList,
   handleJsonAdminList,
   handleJsonAdminCreate,
@@ -60,7 +65,12 @@ export async function handlePublicList(config: CrudConfig) {
 
     const { data, error } = await query;
     if (error) return fail(error.message, 500);
-    return ok(rowsToCamel(data));
+    const items = rowsToCamel(data);
+    if (config.table === "certificates") {
+      const expMap = await getCertificateExperienceMap();
+      return ok(attachExperienceSlug(items, expMap));
+    }
+    return ok(items);
   } catch (err: any) {
     return fail(err.message || "Failed to fetch list", 500);
   }
@@ -124,7 +134,12 @@ export async function handleAdminList(req: Request, config: CrudConfig) {
 
     const { data, error } = await query;
     if (error) return fail(error.message, 500);
-    const items = rowsToCamel(data).filter((item) => matchesSearch(item, search));
+    const rawItems = rowsToCamel(data);
+    const enriched =
+      config.table === "certificates"
+        ? attachExperienceSlug(rawItems, await getCertificateExperienceMap())
+        : rawItems;
+    const items = enriched.filter((item) => matchesSearch(item, search));
     return ok(items);
   } catch (err: any) {
     return fail(err.message || "Failed to fetch items", 500);
@@ -186,6 +201,11 @@ export async function handleAdminCreate(req: Request, config: CrudConfig) {
   try {
     const body = await req.json();
     const row = camelToRow(body, config.allowedFields);
+    const certExperienceSlug =
+      config.table === "certificates" ? String(body?.experienceSlug || "").trim() : "";
+    if (config.table === "certificates") {
+      delete row.experience_slug;
+    }
     if (config.fixedFilter) {
       Object.assign(row, config.fixedFilter);
     }
@@ -216,6 +236,10 @@ export async function handleAdminCreate(req: Request, config: CrudConfig) {
       return fail(error.message, 400);
     }
 
+    if (config.table === "certificates") {
+      await setCertificateExperienceSlug(data.slug || data.id, certExperienceSlug);
+    }
+
     await logAdminActivity(
       admin,
       "CREATE",
@@ -224,7 +248,11 @@ export async function handleAdminCreate(req: Request, config: CrudConfig) {
       data.id
     );
 
-    return ok(rowToCamel(data), 201);
+    const created = rowToCamel(data) as any;
+    if (config.table === "certificates") {
+      created.experienceSlug = certExperienceSlug;
+    }
+    return ok(created, 201);
   } catch (err: any) {
     return fail(err.message || "Create failed", 400);
   }
@@ -251,7 +279,12 @@ export async function handleAdminGetById(req: Request, id: string, config: CrudC
 
   if (error) return fail(error.message, 500);
   if (!data) return fail(`${config.resourceName} not found`, 404);
-  return ok(rowToCamel(data));
+  const item = rowToCamel(data) as any;
+  if (config.table === "certificates") {
+    const expMap = await getCertificateExperienceMap();
+    return ok(attachExperienceSlug([item], expMap)[0]);
+  }
+  return ok(item);
 }
 
 export async function handleAdminUpdateById(req: Request, id: string, config: CrudConfig) {
@@ -269,6 +302,12 @@ export async function handleAdminUpdateById(req: Request, id: string, config: Cr
   try {
     const body = await req.json();
     const row = camelToRow(body, config.allowedFields);
+    const hasCertExperience =
+      config.table === "certificates" && Object.prototype.hasOwnProperty.call(body || {}, "experienceSlug");
+    const certExperienceSlug = hasCertExperience ? String(body.experienceSlug || "").trim() : "";
+    if (config.table === "certificates") {
+      delete row.experience_slug;
+    }
     row.updated_at = new Date().toISOString();
 
     const supabase = getServiceSupabase();
@@ -301,6 +340,10 @@ export async function handleAdminUpdateById(req: Request, id: string, config: Cr
     }
     if (!data) return fail(`${config.resourceName} not found`, 404);
 
+    if (config.table === "certificates" && hasCertExperience) {
+      await setCertificateExperienceSlug(data.slug || data.id, certExperienceSlug);
+    }
+
     await logAdminActivity(
       admin,
       "UPDATE",
@@ -309,7 +352,12 @@ export async function handleAdminUpdateById(req: Request, id: string, config: Cr
       data.id
     );
 
-    return ok(rowToCamel(data));
+    const updated = rowToCamel(data) as any;
+    if (config.table === "certificates") {
+      const expMap = await getCertificateExperienceMap();
+      return ok(attachExperienceSlug([updated], expMap)[0]);
+    }
+    return ok(updated);
   } catch (err: any) {
     return fail(err.message || "Update failed", 400);
   }

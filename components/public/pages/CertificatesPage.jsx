@@ -1,28 +1,19 @@
 'use client';
 
-import { useState } from 'react';
 import Link from 'next/link';
-import { FiDownload, FiExternalLink } from 'react-icons/fi';
+import { FiArrowRight, FiCamera, FiExternalLink } from 'react-icons/fi';
 import { useFetch } from '@/hooks/useFetch';
 import api from '@/api/endpoints';
 import PageHeader from '@/components/public/common/PageHeader';
-import Lightbox from '@/components/public/common/Lightbox';
 import ShareMenu from '@/components/public/common/ShareMenu';
 import { downloadCertificatePdf } from '@/utils/downloadCertificatePdf';
 
 export default function CertificatesPage() {
   const { data: items, loading } = useFetch(api.getCertificates, []);
-  const [selected, setSelected] = useState(null);
-  const [downloadingId, setDownloadingId] = useState('');
 
   const handleDownload = async (cert) => {
-    if (!cert.image?.url || downloadingId) return;
-    setDownloadingId(cert._id);
-    try {
-      await downloadCertificatePdf(cert.image.url, cert.title);
-    } finally {
-      setDownloadingId('');
-    }
+    if (!cert.image?.url) return;
+    await downloadCertificatePdf(cert.image.url, cert.title);
   };
 
   return (
@@ -41,20 +32,17 @@ export default function CertificatesPage() {
         <div className="grid gap-10 py-12 sm:grid-cols-2 lg:grid-cols-3">
           {items.map((cert) => {
             const certPath = `/certificates/${cert.slug || cert._id}`;
+            const photoCount = Array.isArray(cert.eventPhotos) ? cert.eventPhotos.length : 0;
             return (
-              <article key={cert._id} className="group flex flex-col">
+              <article key={cert._id} className="flex flex-col">
                 {cert.image?.url && (
-                  <button
-                    type="button"
-                    onClick={() => setSelected(cert)}
-                    className="mb-4 block overflow-hidden border border-[#DCD9D1] bg-[#E9E5DC]/40 p-2 text-left"
-                  >
+                  <div className="group/img mb-4 block overflow-hidden border border-[#DCD9D1] bg-[#E9E5DC]/40 p-2">
                     <img
                       src={cert.image.url}
                       alt={cert.title}
-                      className="aspect-[4/3] w-full object-cover transition-transform duration-500 group-hover:scale-[1.02]"
+                      className="aspect-[4/3] w-full object-cover transition-transform duration-500 group-hover/img:scale-[1.02]"
                     />
-                  </button>
+                  </div>
                 )}
 
                 <Link
@@ -77,45 +65,55 @@ export default function CertificatesPage() {
                     )}
                   </div>
                   <div className="shrink-0">
-                    <ShareMenu path={certPath} title={cert.title} />
+                    <ShareMenu
+                      path={certPath}
+                      title={cert.title}
+                      onDownload={cert.image?.url ? () => handleDownload(cert) : undefined}
+                      downloadLabel="Download PDF"
+                    />
                   </div>
                 </div>
 
-                <div className="mt-3 flex flex-wrap items-center justify-center gap-4">
-                  {cert.image?.url && (
-                    <button
-                      type="button"
-                      onClick={() => handleDownload(cert)}
-                      disabled={downloadingId === cert._id}
-                      className="inline-flex items-center gap-1.5 border border-[#DCD9D1] px-3 py-1.5 text-xs font-medium text-[#22221F] transition-colors hover:border-[#22221F] disabled:opacity-60"
-                    >
-                      <FiDownload size={12} />
-                      {downloadingId === cert._id ? 'Preparing…' : 'Download PDF'}
-                    </button>
-                  )}
-                  {cert.credentialUrl && (
-                    <a
-                      href={cert.credentialUrl}
-                      target="_blank"
-                      rel="noreferrer"
-                      className="inline-flex items-center gap-1 text-xs font-medium text-[#22221F] hover:text-[#85806D]"
-                    >
-                      Verify credential <FiExternalLink size={12} />
-                    </a>
-                  )}
+                {photoCount > 0 && (
+                  <div className="mt-3">
+                    <span className="inline-flex items-center gap-1.5 rounded-full border border-[#DCD9D1] bg-[#E9E5DC]/45 px-3 py-1 text-xs font-medium text-[#22221F]">
+                      <FiCamera size={12} className="text-[#85806D]" />
+                      {photoCount} Event {photoCount === 1 ? 'Photo' : 'Photos'}
+                    </span>
+                  </div>
+                )}
+
+                <div className="mt-auto flex flex-wrap items-center justify-between gap-3 pt-4">
+                  <Link href={certPath} className="editorial-link text-xs">
+                    View Certificate <FiArrowRight size={13} />
+                  </Link>
+
+                  <div className="flex flex-wrap items-center gap-3">
+                    {cert.experienceSlug && (
+                      <Link
+                        href={`/experience/${cert.experienceSlug}`}
+                        className="editorial-link text-xs"
+                      >
+                        View Experience <FiArrowRight size={13} />
+                      </Link>
+                    )}
+                    {cert.credentialUrl && (
+                      <a
+                        href={cert.credentialUrl}
+                        target="_blank"
+                        rel="noreferrer"
+                        className="inline-flex items-center gap-1 text-xs font-medium text-[#22221F] hover:text-[#85806D]"
+                      >
+                        Verify <FiExternalLink size={12} />
+                      </a>
+                    )}
+                  </div>
                 </div>
               </article>
             );
           })}
         </div>
       )}
-
-      <Lightbox
-        image={selected?.image?.url}
-        title={selected?.title}
-        subtitle={selected?.issuer}
-        onClose={() => setSelected(null)}
-      />
     </div>
   );
 }

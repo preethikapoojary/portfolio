@@ -63,16 +63,15 @@ export default function ProjectsPage() {
               className="grid items-start gap-8 py-12 lg:grid-cols-12 lg:gap-12"
             >
               <div className="hidden lg:col-span-5 lg:block">
-                <Link
-                  href={`/projects/${project.slug}`}
-                  className="group block overflow-hidden border border-[#DCD9D1] bg-[#E9E5DC]/40"
+                <div
+                  className="group/img block overflow-hidden border border-[#DCD9D1] bg-[#E9E5DC]/40"
                 >
                   {project.coverImage?.url ? (
                     <img
                       src={project.coverImage.url}
                       alt={project.title}
                       style={getCroppedImageStyle(project.coverImage)}
-                      className="aspect-[16/10] w-full object-cover transition-transform duration-500 group-hover:scale-[1.02]"
+                      className="aspect-[16/10] w-full object-cover transition-transform duration-500 group-hover/img:scale-[1.02]"
                     />
                   ) : (
                     <div className="flex aspect-[16/10] items-center justify-center bg-[#E9E5DC] p-6 text-center">
@@ -81,7 +80,7 @@ export default function ProjectsPage() {
                       </span>
                     </div>
                   )}
-                </Link>
+                </div>
               </div>
 
               <div className="lg:col-span-7">
@@ -95,16 +94,15 @@ export default function ProjectsPage() {
                   </h2>
                 </Link>
 
-                <Link
-                  href={`/projects/${project.slug}`}
-                  className="group my-4 block overflow-hidden border border-[#DCD9D1] bg-[#E9E5DC]/40 lg:hidden"
+                <div
+                  className="group/img my-4 block overflow-hidden border border-[#DCD9D1] bg-[#E9E5DC]/40 lg:hidden"
                 >
                   {project.coverImage?.url ? (
                     <img
                       src={project.coverImage.url}
                       alt={project.title}
                       style={getCroppedImageStyle(project.coverImage)}
-                      className="aspect-[16/10] w-full object-cover transition-transform duration-500 group-hover:scale-[1.02]"
+                      className="aspect-[16/10] w-full object-cover transition-transform duration-500 group-hover/img:scale-[1.02]"
                     />
                   ) : (
                     <div className="flex aspect-[16/10] items-center justify-center bg-[#E9E5DC] p-6 text-center">
@@ -113,7 +111,7 @@ export default function ProjectsPage() {
                       </span>
                     </div>
                   )}
-                </Link>
+                </div>
 
                 {project.shortDescription && (
                   <p className="mt-3 text-sm leading-relaxed text-[#22221F]/85 sm:text-base">

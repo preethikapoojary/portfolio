@@ -27,7 +27,7 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
     const supabase = getServiceSupabase();
     const [projectsRes, expRes, blogRes] = await Promise.all([
       supabase.from("projects").select("slug, updated_at").eq("is_visible", true),
-      supabase.from("experience").select("id, updated_at").eq("is_visible", true),
+      supabase.from("experience").select("slug, updated_at").eq("is_visible", true),
       supabase.from("blog_posts").select("slug, updated_at").eq("status", "published"),
     ]);
 
@@ -38,12 +38,14 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
       priority: 0.7,
     }));
 
-    const expRoutes: MetadataRoute.Sitemap = (expRes.data || []).map((e) => ({
-      url: `${baseUrl}/experience/${e.id}`,
-      lastModified: e.updated_at ? new Date(e.updated_at) : new Date(),
-      changeFrequency: "monthly",
-      priority: 0.6,
-    }));
+    const expRoutes: MetadataRoute.Sitemap = (expRes.data || [])
+      .filter((e) => e.slug)
+      .map((e) => ({
+        url: `${baseUrl}/experience/${e.slug}`,
+        lastModified: e.updated_at ? new Date(e.updated_at) : new Date(),
+        changeFrequency: "monthly",
+        priority: 0.6,
+      }));
 
     const blogRoutes: MetadataRoute.Sitemap = (blogRes.data || []).map((b) => ({
       url: `${baseUrl}/blog/${b.slug}`,

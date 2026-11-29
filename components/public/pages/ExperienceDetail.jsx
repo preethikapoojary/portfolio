@@ -13,8 +13,8 @@ import { getCroppedImageStyle } from '@/utils/croppedImage';
 import { formatDateRange } from '@/utils/date';
 
 export default function ExperienceDetail() {
-  const { id } = useParams();
-  const { data: exp, loading } = useFetch(() => api.getExperienceById(id), [id]);
+  const { slug } = useParams();
+  const { data: exp, loading } = useFetch(() => api.getExperienceBySlug(slug), [slug]);
   const [previewImg, setPreviewImg] = useState(null);
 
   if (loading) {

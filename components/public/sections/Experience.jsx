@@ -53,7 +53,7 @@ export default function Experience() {
             {homeItems.map((exp, index) => {
               const coverMedia = getExperienceCoverMedia(exp);
               const coverUrl = coverMedia?.url || '';
-              const detailHref = `/experience/${exp.slug || exp._id}`;
+              const detailHref = `/experience/${exp.slug}`;
               const num = String(index + 1).padStart(2, '0');
               const imageFirst = index % 2 === 1;
               return (
@@ -73,16 +73,15 @@ export default function Experience() {
                   </Link>
 
                   <div className="my-5 lg:hidden">
-                    <Link
-                      href={detailHref}
-                      className="group block overflow-hidden border border-[#DCD9D1] bg-[#E9E5DC]/40"
+                    <div
+                      className="group/img block overflow-hidden border border-[#DCD9D1] bg-[#E9E5DC]/40"
                     >
                       {coverUrl ? (
                         <img
                           src={coverUrl}
                           alt={exp.role}
                           style={getCroppedImageStyle(coverMedia)}
-                          className="aspect-[16/10] w-full object-cover transition-transform duration-500 group-hover:scale-[1.02]"
+                          className="aspect-[16/10] w-full object-cover transition-transform duration-500 group-hover/img:scale-[1.02]"
                         />
                       ) : (
                         <div className="flex aspect-[16/10] w-full items-center justify-center bg-[#E9E5DC] px-6 text-center">
@@ -91,7 +90,7 @@ export default function Experience() {
                           </span>
                         </div>
                       )}
-                    </Link>
+                    </div>
                     <div className="mt-3">
                       <p className="text-xs font-medium uppercase tracking-[0.14em] text-[#89877F]">
                         {formatDateRange(exp.startDate, exp.endDate, exp.isCurrent)}
@@ -134,16 +133,15 @@ export default function Experience() {
                 </div>
 
                 <div className={`hidden lg:block lg:col-span-6 ${imageFirst ? 'lg:order-1' : 'lg:order-2'}`}>
-                  <Link
-                    href={detailHref}
-                    className="group block overflow-hidden border border-[#DCD9D1] bg-[#E9E5DC]/40"
+                  <div
+                    className="group/img block overflow-hidden border border-[#DCD9D1] bg-[#E9E5DC]/40"
                   >
                     {coverUrl ? (
                       <img
                         src={coverUrl}
                         alt={exp.role}
                         style={getCroppedImageStyle(coverMedia)}
-                        className="aspect-[16/10] w-full object-cover transition-transform duration-500 group-hover:scale-[1.02]"
+                        className="aspect-[16/10] w-full object-cover transition-transform duration-500 group-hover/img:scale-[1.02]"
                       />
                     ) : (
                       <div className="flex aspect-[16/10] w-full items-center justify-center bg-[#E9E5DC] px-6 text-center">
@@ -152,7 +150,7 @@ export default function Experience() {
                         </span>
                       </div>
                     )}
-                  </Link>
+                  </div>
                   <div className="mt-4">
                     <p className="text-xs font-medium uppercase tracking-[0.14em] text-[#89877F]">
                       {formatDateRange(exp.startDate, exp.endDate, exp.isCurrent)}

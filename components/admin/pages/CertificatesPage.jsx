@@ -1,11 +1,48 @@
 'use client';
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { FiArrowDown, FiArrowUp, FiCamera, FiFolder, FiTrash2, FiUpload } from 'react-icons/fi';
 import CrudModulePage from '@/components/admin/ui/CrudModulePage';
 import IconTooltip from '@/components/admin/ui/IconTooltip';
 import AssetPickerModal from '@/components/admin/ui/AssetPickerModal';
-import { certificatesApi } from '@/lib/adminApi/endpoints';
+import { certificatesApi, experienceApi } from '@/lib/adminApi/endpoints';
 import axiosClient from '@/lib/adminApi/axiosClient';
+
+function ExperienceLinkSelect({ value, onChange }) {
+  const [experiences, setExperiences] = useState([]);
+
+  useEffect(() => {
+    let active = true;
+    experienceApi
+      .list()
+      .then((res) => {
+        if (active && Array.isArray(res?.data)) {
+          setExperiences(res.data);
+        }
+      })
+      .catch(() => {});
+    return () => {
+      active = false;
+    };
+  }, []);
+
+  return (
+    <select
+      className="input"
+      value={value || ''}
+      onChange={(e) => onChange(e.target.value)}
+    >
+      <option value="">None (no linked experience)</option>
+      {experiences.map((exp) => {
+        const expSlug = exp.slug || exp._id;
+        return (
+          <option key={exp._id || expSlug} value={expSlug}>
+            {exp.role}{exp.company ? ` — ${exp.company}` : ''}
+          </option>
+        );
+      })}
+    </select>
+  );
+}
 
 function EventPhotosEditor({ value, onChange }) {
   const [uploading, setUploading] = useState(false);
@@ -167,6 +204,12 @@ const fields = [
   { key: 'issuer', label: 'Issuer', type: 'text' },
   { key: 'image', label: 'Certificate Image', type: 'image', folder: 'portfolio/certificates' },
   { key: 'credentialUrl', label: 'Credential URL', type: 'text' },
+  {
+    key: 'experienceSlug',
+    label: 'Linked Experience (optional — shows experience link on card)',
+    type: 'custom',
+    render: (value, onChange) => <ExperienceLinkSelect value={value} onChange={onChange} />,
+  },
   { key: 'issueDate', label: 'Issue Date', type: 'date' },
   { key: 'order', label: 'Sort Order (Certificates Page)', type: 'number', min: 1 },
   { key: 'homeOrder', label: 'Home Page Order (1, 2, 3… leave empty to hide from Home priority)', type: 'number', min: 1 },
@@ -219,6 +262,7 @@ export default function CertificatesPage() {
         issuer: '',
         image: null,
         credentialUrl: '',
+        experienceSlug: '',
         order: 1,
         homeOrder: '',
         galleryHeading: '',

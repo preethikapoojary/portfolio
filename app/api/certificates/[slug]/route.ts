@@ -1,5 +1,6 @@
 import { getServiceSupabase, ok, fail } from "@/lib/adminAuth";
 import { rowToCamel } from "@/lib/mappers";
+import { attachExperienceSlug, getCertificateExperienceMap } from "@/lib/certificateExperience";
 
 const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
@@ -23,7 +24,9 @@ export async function GET(
     if (error) return fail(error.message, 500);
     if (!data) return fail("Certificate not found", 404);
 
-    return ok(rowToCamel(data));
+    const item = rowToCamel(data) as any;
+    const expMap = await getCertificateExperienceMap();
+    return ok(attachExperienceSlug([item], expMap)[0]);
   } catch (err: any) {
     return fail(err.message || "Failed to fetch certificate", 500);
   }
