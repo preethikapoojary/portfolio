@@ -17,12 +17,21 @@ export async function processUploadedFile(
     };
   }
 
-  const isCertificate = /certificate/i.test(folder);
-  if (isCertificate) {
-    const buffer = await sharp(rawBuffer).rotate().png({ compressionLevel: 9 }).toBuffer();
-    return { buffer, ext: "png", contentType: "image/png" };
-  }
+  try {
+    const isCertificate = /certificate/i.test(folder);
+    if (isCertificate) {
+      const buffer = await sharp(rawBuffer).rotate().png({ compressionLevel: 9 }).toBuffer();
+      return { buffer, ext: "png", contentType: "image/png" };
+    }
 
-  const buffer = await sharp(rawBuffer).rotate().webp({ quality: 88 }).toBuffer();
-  return { buffer, ext: "webp", contentType: "image/webp" };
+    const buffer = await sharp(rawBuffer).rotate().webp({ quality: 88 }).toBuffer();
+    return { buffer, ext: "webp", contentType: "image/webp" };
+  } catch {
+    // Fallback to raw image if sharp native binary is unavailable in serverless runtime
+    return {
+      buffer: rawBuffer,
+      ext: originalExt,
+      contentType: file.type || "application/octet-stream",
+    };
+  }
 }
