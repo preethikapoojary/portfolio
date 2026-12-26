@@ -62,39 +62,127 @@ function localHashedEmbedding(text: string): number[] {
   return vec;
 }
 
+const GEMINI_EMBED_MODEL = "gemini-embedding-001";
+const GEMINI_CHAT_MODELS = [
+  "gemini-2.5-flash",
+  "gemini-2.5-flash-lite",
+  "gemini-2.0-flash",
+  "gemini-flash-latest",
+];
+
+function getGeminiKey(): string | undefined {
+  return (
+    process.env.GEMINI_API_KEY ||
+    process.env.GOOGLE_AI_API_KEY ||
+    process.env.GOOGLE_GENERATIVE_AI_API_KEY ||
+    process.env.GOOGLE_API_KEY ||
+    undefined
+  );
+}
+
 export async function generateEmbedding(text: string): Promise<number[]> {
   const clean = String(text || "").trim().slice(0, 6000);
-  const geminiKey = process.env.GEMINI_API_KEY || process.env.GOOGLE_AI_API_KEY;
+  const geminiKey = getGeminiKey();
 
   if (geminiKey && clean) {
-    try {
-      const res = await fetch(
-        `https://generativelanguage.googleapis.com/v1beta/models/text-embedding-004:embedContent?key=${encodeURIComponent(
-          geminiKey
-        )}`,
-        {
-          method: "POST",
-          headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({
-            model: "models/text-embedding-004",
-            content: { parts: [{ text: clean }] },
-            outputDimensionality: EMBED_DIM,
-          }),
+    for (const model of [GEMINI_EMBED_MODEL, "text-embedding-004"]) {
+      try {
+        const res = await fetch(
+          `https://generativelanguage.googleapis.com/v1beta/models/${model}:embedContent?key=${encodeURIComponent(
+            geminiKey
+          )}`,
+          {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({
+              model: `models/${model}`,
+              content: { parts: [{ text: clean }] },
+              outputDimensionality: EMBED_DIM,
+            }),
+            signal: AbortSignal.timeout(10000),
+          }
+        );
+        if (res.ok) {
+          const json = await res.json();
+          const values = json?.embedding?.values;
+          if (Array.isArray(values) && values.length === EMBED_DIM) {
+            return values;
+          }
         }
-      );
-      if (res.ok) {
-        const json = await res.json();
-        const values = json?.embedding?.values;
-        if (Array.isArray(values) && values.length === EMBED_DIM) {
-          return values;
-        }
+      } catch {
+        // Try fallback model
       }
-    } catch {
-      // Fall back to deterministic local vector
     }
   }
 
   return localHashedEmbedding(clean);
+}
+
+async function generateBatchEmbeddings(
+  texts: string[]
+): Promise<{ vectors: number[][]; provider: "gemini" | "local" }> {
+  const geminiKey = getGeminiKey();
+  if (!geminiKey || texts.length === 0) {
+    return {
+      vectors: texts.map((t) => localHashedEmbedding(t)),
+      provider: "local",
+    };
+  }
+
+  const BATCH_SIZE = 50;
+  const allVectors: number[][] = [];
+
+  for (let i = 0; i < texts.length; i += BATCH_SIZE) {
+    const batch = texts.slice(i, i + BATCH_SIZE).map((t) => String(t || "").trim().slice(0, 6000));
+    let batchOk = false;
+
+    for (const model of [GEMINI_EMBED_MODEL, "text-embedding-004"]) {
+      try {
+        const res = await fetch(
+          `https://generativelanguage.googleapis.com/v1beta/models/${model}:batchEmbedContents?key=${encodeURIComponent(
+            geminiKey
+          )}`,
+          {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({
+              requests: batch.map((text) => ({
+                model: `models/${model}`,
+                content: { parts: [{ text }] },
+                outputDimensionality: EMBED_DIM,
+              })),
+            }),
+            signal: AbortSignal.timeout(20000),
+          }
+        );
+        if (res.ok) {
+          const json = await res.json();
+          const embeddings = json?.embeddings;
+          if (
+            Array.isArray(embeddings) &&
+            embeddings.length === batch.length &&
+            embeddings.every((e: any) => Array.isArray(e?.values) && e.values.length === EMBED_DIM)
+          ) {
+            for (const e of embeddings) {
+              allVectors.push(e.values);
+            }
+            batchOk = true;
+            break;
+          }
+        }
+      } catch {
+        // Try next model
+      }
+    }
+
+    if (!batchOk) {
+      for (const t of batch) {
+        allVectors.push(await generateEmbedding(t));
+      }
+    }
+  }
+
+  return { vectors: allVectors, provider: "gemini" };
 }
 
 export async function collectPortfolioChunks(
@@ -320,19 +408,20 @@ export async function syncAllPortfolioRag(supabase: SupabaseClient) {
   const chunks = await collectPortfolioChunks(supabase);
   const nowIso = new Date().toISOString();
 
-  const rows = await Promise.all(
-    chunks.map(async (chunk) => ({
-      source_key: chunk.sourceKey,
-      source_table: chunk.sourceTable,
-      source_id: chunk.sourceId,
-      title: chunk.title,
-      url: chunk.url,
-      content: chunk.content,
-      metadata: chunk.metadata || {},
-      embedding: await generateEmbedding(`${chunk.title}\n${chunk.content}`),
-      updated_at: nowIso,
-    }))
-  );
+  const texts = chunks.map((chunk) => `${chunk.title}\n${chunk.content}`);
+  const { vectors, provider } = await generateBatchEmbeddings(texts);
+
+  const rows = chunks.map((chunk, idx) => ({
+    source_key: chunk.sourceKey,
+    source_table: chunk.sourceTable,
+    source_id: chunk.sourceId,
+    title: chunk.title,
+    url: chunk.url,
+    content: chunk.content,
+    metadata: chunk.metadata || {},
+    embedding: vectors[idx],
+    updated_at: nowIso,
+  }));
 
   // Replace stale chunks cleanly
   const { error: delErr } = await supabase
@@ -350,7 +439,7 @@ export async function syncAllPortfolioRag(supabase: SupabaseClient) {
     }
   }
 
-  return { count: rows.length, syncedAt: nowIso };
+  return { count: rows.length, syncedAt: nowIso, provider };
 }
 
 export async function queryPortfolioRag(
@@ -418,9 +507,9 @@ export async function queryPortfolioRag(
     ).values()
   ).slice(0, 2);
 
-  const geminiKey = process.env.GEMINI_API_KEY || process.env.GOOGLE_AI_API_KEY;
+  const geminiKey = getGeminiKey();
   if (geminiKey && contextText) {
-    for (const model of ["gemini-2.5-flash", "gemini-2.0-flash"]) {
+    for (const model of GEMINI_CHAT_MODELS) {
       try {
         const res = await fetch(
           `https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent?key=${encodeURIComponent(

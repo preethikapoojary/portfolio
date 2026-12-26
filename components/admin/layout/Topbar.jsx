@@ -18,7 +18,8 @@ export default function Topbar({ onMenuClick = () => {} }) {
     try {
       const res = await axiosClient.post('/admin/rag/sync');
       const count = res.data?.data?.count ?? 0;
-      toast.success(`Moana synced (${count} chunks indexed)`);
+      const provider = res.data?.data?.provider === 'gemini' ? 'Gemini' : 'Local fallback';
+      toast.success(`Moana synced (${count} chunks · ${provider})`);
     } catch (err) {
       toast.error(err?.response?.data?.message || 'Failed to sync Moana knowledge base.');
     } finally {

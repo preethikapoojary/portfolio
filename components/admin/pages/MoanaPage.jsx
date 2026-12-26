@@ -88,7 +88,11 @@ export default function MoanaPage() {
         count: data?.count ?? 0,
         lastSyncedAt: data?.syncedAt || new Date().toISOString(),
       });
-      toast.success(`Moana synced (${data?.count ?? 0} chunks indexed)`);
+      toast.success(
+        `Moana synced (${data?.count ?? 0} chunks · ${
+          data?.provider === 'gemini' ? 'Gemini' : 'Local fallback'
+        })`
+      );
     } catch (err) {
       toast.error(err?.response?.data?.message || 'Failed to sync Moana knowledge base.');
     } finally {
