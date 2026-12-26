@@ -1,6 +1,8 @@
 'use client';
 import { FiEdit2, FiTrash2, FiEye, FiEyeOff } from 'react-icons/fi';
+import { MdDragIndicator } from 'react-icons/md';
 import IconTooltip from './IconTooltip';
+import { useDragReorder } from '@/utils/useDragReorder';
 
 // Supports both boolean isVisible (most modules) and status-based modules
 // like Blog (draft/published) without every module needing its own icon logic.
@@ -21,14 +23,35 @@ export default function DataTable({
   onEdit,
   onDelete,
   onToggleVisibility,
+  onReorder,
   page,
   totalPages,
   onPageChange,
 }) {
+  const {
+    draggedId,
+    dragOverId,
+    handleDragStart,
+    handleDragOver,
+    handleDragLeave,
+    handleDragEnd,
+    computeReorder,
+  } = useDragReorder();
+
   const thumbCol = columns.find((c) => c.key === 'thumb');
   const dataCols = columns.filter((c) => c.key !== 'thumb');
   const primaryCol = dataCols[0];
   const secondaryCols = dataCols.slice(1);
+
+  const handleDropRow = (e, targetId) => {
+    e.preventDefault();
+    const sourceId = draggedId || e.dataTransfer.getData('text/plain');
+    handleDragEnd();
+    if (!onReorder || !sourceId || String(sourceId) === String(targetId)) return;
+    const result = computeReorder(rows, rows, sourceId, targetId);
+    if (!result || result.updates.length === 0) return;
+    onReorder(result.nextAll, result.updates);
+  };
 
   return (
     <div className="card overflow-hidden p-0">
@@ -40,8 +63,27 @@ export default function DataTable({
           </p>
         ) : (
           rows.map((row) => (
-            <div key={row._id} className="space-y-3 p-4">
+            <div
+              key={row._id}
+              draggable={Boolean(onReorder)}
+              onDragStart={onReorder ? (e) => handleDragStart(e, row._id) : undefined}
+              onDragOver={onReorder ? (e) => handleDragOver(e, row._id) : undefined}
+              onDragLeave={onReorder ? handleDragLeave : undefined}
+              onDragEnd={onReorder ? handleDragEnd : undefined}
+              onDrop={onReorder ? (e) => handleDropRow(e, row._id) : undefined}
+              className={`space-y-3 p-4 transition-opacity ${
+                draggedId === row._id ? 'opacity-45' : ''
+              } ${dragOverId === row._id ? 'shadow-[inset_0_2px_0_#22221F]' : ''}`}
+            >
               <div className="flex items-start gap-3">
+                {onReorder && (
+                  <span
+                    className="mt-1 shrink-0 cursor-grab p-1 text-muted hover:text-[#22221F] active:cursor-grabbing"
+                    aria-label="Drag to reorder"
+                  >
+                    <MdDragIndicator size={16} />
+                  </span>
+                )}
                 {thumbCol && (
                   <div className="shrink-0">
                     {thumbCol.render ? thumbCol.render(row) : row[thumbCol.key]}
@@ -112,6 +154,7 @@ export default function DataTable({
       <table className="w-full text-left text-sm">
         <thead className="border-b border-slate-100 bg-slate-50 text-xs uppercase text-muted">
           <tr>
+            {onReorder && <th className="w-9 px-2 py-3" aria-label="Reorder" />}
             {columns.map((col) => (
               <th key={col.key} className="px-4 py-3 font-medium">
                 {col.label}
@@ -123,13 +166,35 @@ export default function DataTable({
         <tbody>
           {rows.length === 0 ? (
             <tr>
-              <td colSpan={columns.length + 1} className="px-4 py-10 text-center text-muted">
+              <td colSpan={columns.length + (onReorder ? 2 : 1)} className="px-4 py-10 text-center text-muted">
                 No items yet — add your first one above.
               </td>
             </tr>
           ) : (
             rows.map((row) => (
-              <tr key={row._id} className="border-b border-slate-50 last:border-0 hover:bg-slate-50/60">
+              <tr
+                key={row._id}
+                draggable={Boolean(onReorder)}
+                onDragStart={onReorder ? (e) => handleDragStart(e, row._id) : undefined}
+                onDragOver={onReorder ? (e) => handleDragOver(e, row._id) : undefined}
+                onDragLeave={onReorder ? handleDragLeave : undefined}
+                onDragEnd={onReorder ? handleDragEnd : undefined}
+                onDrop={onReorder ? (e) => handleDropRow(e, row._id) : undefined}
+                className={`border-b border-slate-50 last:border-0 hover:bg-slate-50/60 transition-opacity ${
+                  draggedId === row._id ? 'opacity-45' : ''
+                } ${dragOverId === row._id ? 'shadow-[inset_0_2px_0_#22221F]' : ''}`}
+              >
+                {onReorder && (
+                  <td className="w-9 px-2 py-3">
+                    <span
+                      className="inline-flex cursor-grab items-center justify-center p-1 text-muted hover:text-[#22221F] active:cursor-grabbing"
+                      aria-label="Drag to reorder"
+                      title="Drag to reorder sort order"
+                    >
+                      <MdDragIndicator size={16} />
+                    </span>
+                  </td>
+                )}
                 {columns.map((col) => (
                   <td key={col.key} className="px-4 py-3">
                     {col.render ? col.render(row) : row[col.key]}

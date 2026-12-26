@@ -2,7 +2,6 @@
 import { useEffect, useState } from 'react';
 import { FiPlus } from 'react-icons/fi';
 import DataTable from './DataTable';
-import ReorderableList from './ReorderableList';
 import SearchBar from './SearchBar';
 import DynamicForm from './DynamicForm';
 import AdminDrawer from './AdminDrawer';
@@ -28,7 +27,6 @@ export default function CrudModulePage({
   const [rows, setRows] = useState([]);
   const [meta, setMeta] = useState({ page: 1, totalPages: 1 });
   const [search, setSearch] = useState('');
-  const [reorderMode, setReorderMode] = useState(false);
   const [modalOpen, setModalOpen] = useState(false);
   const [editing, setEditing] = useState(null);
   const [formValues, setFormValues] = useState(emptyValues);
@@ -114,9 +112,17 @@ export default function CrudModulePage({
     await load(meta.page);
   };
 
-  const handleReorder = async (next) => {
-    setRows(next); // optimistic
-    await api.reorder(next.map((item, i) => ({ id: item._id, order: i })));
+  const handleReorder = async (nextRows, updates) => {
+    setRows(nextRows); // optimistic
+    try {
+      await api.reorder(
+        updates?.length
+          ? updates
+          : nextRows.map((item, i) => ({ id: item._id, order: item.order ?? i + 1 }))
+      );
+    } catch {
+      await load(meta.page);
+    }
   };
 
   return (
@@ -134,30 +140,23 @@ export default function CrudModulePage({
       <div className="flex flex-wrap items-center justify-between gap-3">
         <SearchBar onSearch={setSearch} placeholder={`Search ${title.toLowerCase()}…`} />
         {hasOrder && (
-          <button onClick={() => setReorderMode((m) => !m)} className="btn-secondary">
-            {reorderMode ? 'Done reordering' : 'Reorder'}
-          </button>
+          <p className="text-xs text-muted">
+            Drag rows to reorder sort order
+          </p>
         )}
       </div>
 
-      {reorderMode ? (
-        <ReorderableList
-          items={rows}
-          onReorder={handleReorder}
-          renderItem={(row) => <span>{row[columns[0].key] || row.title || row.name}</span>}
-        />
-      ) : (
-        <DataTable
-          columns={columns}
-          rows={rows}
-          onEdit={openEdit}
-          onDelete={remove}
-          onToggleVisibility={hasVisibility ? toggleVisibility : undefined}
-          page={meta.page}
-          totalPages={meta.totalPages}
-          onPageChange={load}
-        />
-      )}
+      <DataTable
+        columns={columns}
+        rows={rows}
+        onEdit={openEdit}
+        onDelete={remove}
+        onToggleVisibility={hasVisibility ? toggleVisibility : undefined}
+        onReorder={hasOrder ? handleReorder : undefined}
+        page={meta.page}
+        totalPages={meta.totalPages}
+        onPageChange={load}
+      />
 
       {modalOpen && (
         <AdminDrawer

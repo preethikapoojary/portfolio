@@ -1,11 +1,13 @@
 'use client';
 import { useEffect, useState } from 'react';
 import { FiCheck, FiX, FiEdit2, FiTrash2, FiEye, FiEyeOff } from 'react-icons/fi';
+import { MdDragIndicator } from 'react-icons/md';
 import { testimonialsApi } from '@/lib/adminApi/endpoints';
 import AdminDrawer from '@/components/admin/ui/AdminDrawer';
 import DynamicForm from '@/components/admin/ui/DynamicForm';
 import IconTooltip from '@/components/admin/ui/IconTooltip';
 import { getEditIdFromUrl, setEditIdInUrl } from '@/utils/adminEditUrl';
+import { useDragReorder } from '@/utils/useDragReorder';
 
 const STATUS_STYLES = {
   pending: 'bg-amber-50 text-amber-600',
@@ -37,6 +39,30 @@ export default function TestimonialsPage() {
   const [loading, setLoading] = useState(true);
   const [editing, setEditing] = useState(null);
   const [saving, setSaving] = useState(false);
+  const {
+    draggedId,
+    dragOverId,
+    handleDragStart,
+    handleDragOver,
+    handleDragLeave,
+    handleDragEnd,
+    computeReorder,
+  } = useDragReorder();
+
+  const handleDropRow = async (e, targetId) => {
+    e.preventDefault();
+    const sourceId = draggedId || e.dataTransfer.getData('text/plain');
+    handleDragEnd();
+    if (!sourceId || String(sourceId) === String(targetId)) return;
+    const result = computeReorder(items, items, sourceId, targetId);
+    if (!result || result.updates.length === 0) return;
+    setItems(result.nextAll);
+    try {
+      await testimonialsApi.reorder(result.updates);
+    } catch {
+      load();
+    }
+  };
 
   const load = () => {
     setLoading(true);
@@ -126,8 +152,25 @@ export default function TestimonialsPage() {
           {/* Mobile Card View */}
           <div className="divide-y divide-[#DCD9D1] md:hidden">
             {items.map((t) => (
-              <div key={t._id} className="space-y-3 p-4">
+              <div
+                key={t._id}
+                draggable
+                onDragStart={(e) => handleDragStart(e, t._id)}
+                onDragOver={(e) => handleDragOver(e, t._id)}
+                onDragLeave={handleDragLeave}
+                onDragEnd={handleDragEnd}
+                onDrop={(e) => handleDropRow(e, t._id)}
+                className={`space-y-3 p-4 transition-opacity ${
+                  draggedId === t._id ? 'opacity-45' : ''
+                } ${dragOverId === t._id ? 'shadow-[inset_0_2px_0_#22221F]' : ''}`}
+              >
                 <div className="flex items-start gap-3">
+                  <span
+                    className="mt-1 shrink-0 cursor-grab p-1 text-muted hover:text-[#22221F] active:cursor-grabbing"
+                    aria-label="Drag to reorder"
+                  >
+                    <MdDragIndicator size={16} />
+                  </span>
                   {t.avatar?.url ? (
                     <img src={t.avatar.url} alt={t.name} className="h-10 w-10 shrink-0 rounded-full object-cover" />
                   ) : (
@@ -165,7 +208,7 @@ export default function TestimonialsPage() {
                   <button onClick={() => toggleVisibility(t._id)} className="inline-flex h-8 w-8 items-center justify-center border border-[#DCD9D1] text-muted hover:border-[#22221F]" aria-label="Toggle visibility">
                     {t.isVisible ? <FiEye size={14} /> : <FiEyeOff size={14} />}
                   </button>
-                  <button onClick={() => setEditing(t)} className="inline-flex h-8 w-8 items-center justify-center border border-[#DCD9D1] text-[#22221F] hover:border-[#22221F]" aria-label="Edit">
+                  <button onClick={() => openEdit(t)} className="inline-flex h-8 w-8 items-center justify-center border border-[#DCD9D1] text-[#22221F] hover:border-[#22221F]" aria-label="Edit">
                     <FiEdit2 size={14} />
                   </button>
                   <button onClick={() => remove(t._id)} className="inline-flex h-8 w-8 items-center justify-center border border-red-200 text-red-500 hover:bg-red-50" aria-label="Delete">
@@ -181,6 +224,7 @@ export default function TestimonialsPage() {
           <table className="w-full text-left text-sm">
             <thead className="border-b border-[#DCD9D1] bg-[#E9E5DC]/40 text-xs uppercase tracking-wider text-muted">
               <tr>
+                <th className="w-9 px-2 py-3" aria-label="Reorder" />
                 <th className="px-4 py-3 font-medium">Testimonial</th>
                 <th className="px-4 py-3 font-medium">Status</th>
                 <th className="px-4 py-3 font-medium">Order</th>
@@ -190,7 +234,27 @@ export default function TestimonialsPage() {
             </thead>
             <tbody className="divide-y divide-[#DCD9D1]">
               {items.map((t) => (
-                <tr key={t._id} className="align-top transition-colors hover:bg-[#E9E5DC]/20">
+                <tr
+                  key={t._id}
+                  draggable
+                  onDragStart={(e) => handleDragStart(e, t._id)}
+                  onDragOver={(e) => handleDragOver(e, t._id)}
+                  onDragLeave={handleDragLeave}
+                  onDragEnd={handleDragEnd}
+                  onDrop={(e) => handleDropRow(e, t._id)}
+                  className={`align-top transition-colors hover:bg-[#E9E5DC]/20 ${
+                    draggedId === t._id ? 'opacity-45' : ''
+                  } ${dragOverId === t._id ? 'shadow-[inset_0_2px_0_#22221F]' : ''}`}
+                >
+                  <td className="w-9 px-2 py-3">
+                    <span
+                      className="inline-flex cursor-grab items-center justify-center p-1 text-muted hover:text-[#22221F] active:cursor-grabbing"
+                      aria-label="Drag to reorder"
+                      title="Drag to reorder sort order"
+                    >
+                      <MdDragIndicator size={16} />
+                    </span>
+                  </td>
                   <td className="px-4 py-3">
                     <div className="flex gap-3">
                       {t.avatar?.url ? (
