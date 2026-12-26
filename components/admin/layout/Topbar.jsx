@@ -42,17 +42,7 @@ export default function Topbar({ onMenuClick = () => {} }) {
           Administration
         </div>
       </div>
-      <div className="flex items-center gap-2.5 sm:gap-4">
-        <button
-          type="button"
-          onClick={handleQuickSync}
-          disabled={syncing}
-          title="Sync Moana AI knowledge base"
-          className="inline-flex items-center gap-1.5 border border-[#DCD9D1] px-2.5 py-1.5 text-xs font-medium text-[#22221F] transition-colors hover:border-[#22221F] hover:bg-[#E9E5DC]/40 disabled:opacity-60 sm:px-3"
-        >
-          <FiRefreshCw size={13} className={syncing ? 'animate-spin' : ''} />
-          <span>{syncing ? 'Syncing…' : 'Sync Now'}</span>
-        </button>
+      <div className="flex items-center gap-2.5 sm:gap-3">
         <div className="group relative">
           <button
             type="button"
@@ -72,6 +62,16 @@ export default function Topbar({ onMenuClick = () => {} }) {
         <span className="hidden text-xs font-medium text-[#89877F] sm:inline">
           {admin?.email || admin?.name}
         </span>
+        <button
+          type="button"
+          onClick={handleQuickSync}
+          disabled={syncing}
+          title="Sync Moana AI knowledge base"
+          className="inline-flex items-center gap-1.5 border border-[#DCD9D1] px-2.5 py-1.5 text-xs font-medium text-[#22221F] transition-colors hover:border-[#22221F] hover:bg-[#E9E5DC]/40 disabled:opacity-60 sm:px-3"
+        >
+          <FiRefreshCw size={13} className={syncing ? 'animate-spin' : ''} />
+          <span>{syncing ? 'Syncing…' : 'Sync Moana'}</span>
+        </button>
         <a
           href="/"
           target="_blank"

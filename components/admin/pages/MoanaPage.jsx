@@ -178,7 +178,7 @@ export default function MoanaPage() {
           className="btn-primary inline-flex items-center gap-2 disabled:opacity-60"
         >
           <FiRefreshCw size={14} className={syncing ? 'animate-spin' : ''} />
-          {syncing ? 'Syncing…' : 'Sync Now'}
+          {syncing ? 'Syncing…' : 'Sync Moana'}
         </button>
       </div>
 
