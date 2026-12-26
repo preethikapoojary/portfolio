@@ -1,9 +1,11 @@
 'use client';
 import { useEffect, useState } from 'react';
-import { FiArrowDown, FiArrowUp, FiCamera, FiFolder, FiTrash2, FiUpload } from 'react-icons/fi';
+import { FiArrowDown, FiArrowUp, FiCamera, FiCrop, FiFolder, FiRefreshCw, FiTrash2, FiUpload } from 'react-icons/fi';
 import CrudModulePage from '@/components/admin/ui/CrudModulePage';
 import IconTooltip from '@/components/admin/ui/IconTooltip';
 import AssetPickerModal from '@/components/admin/ui/AssetPickerModal';
+import ImageCropModal from '@/components/common/ImageCropModal';
+import { getCroppedImageStyle } from '@/utils/croppedImage';
 import { certificatesApi, experienceApi } from '@/lib/adminApi/endpoints';
 import axiosClient from '@/lib/adminApi/axiosClient';
 
@@ -49,8 +51,17 @@ function ExperienceLinkSelect({ value, onChange }) {
 function EventPhotosEditor({ value, onChange }) {
   const [uploading, setUploading] = useState(false);
   const [pickerOpen, setPickerOpen] = useState(false);
+  const [cropTarget, setCropTarget] = useState(null); // { idx, file?, srcUrl? }
   const [error, setError] = useState('');
   const photos = Array.isArray(value) ? value : [];
+
+  const uploadSingleFile = async (file) => {
+    const formData = new FormData();
+    formData.append('file', file);
+    formData.append('folder', 'portfolio/certificates');
+    const res = await axiosClient.post('/admin/upload/image', formData);
+    return res.data.data;
+  };
 
   const handleUpload = async (e) => {
     const files = Array.from(e.target.files || []);
@@ -60,21 +71,23 @@ function EventPhotosEditor({ value, onChange }) {
     try {
       const uploaded = [];
       for (const file of files) {
-        const formData = new FormData();
-        formData.append('file', file);
-        formData.append('folder', 'portfolio/certificates');
-        const res = await axiosClient.post('/admin/upload/image', formData, {
-          headers: { 'Content-Type': 'multipart/form-data' },
-        });
-        uploaded.push({ ...res.data.data, caption: '' });
+        const data = await uploadSingleFile(file);
+        uploaded.push({ ...data, caption: '' });
       }
       onChange([...photos, ...uploaded]);
-    } catch {
-      setError('Photo upload failed. Please try again.');
+    } catch (err) {
+      setError(err?.response?.data?.message || 'Photo upload failed. Please try again.');
     } finally {
       setUploading(false);
       e.target.value = '';
     }
+  };
+
+  const handleReplaceFile = (idx, e) => {
+    const file = e.target.files?.[0];
+    e.target.value = '';
+    if (!file) return;
+    setCropTarget({ idx, file });
   };
 
   const updateCaption = (idx, caption) => {
@@ -136,11 +149,14 @@ function EventPhotosEditor({ value, onChange }) {
               <span className="w-6 shrink-0 text-center font-mono text-[11px] font-medium text-[#89877F]">
                 #{idx + 1}
               </span>
-              <img
-                src={photo.url}
-                alt={photo.caption || photo.alt || ''}
-                className="h-12 w-14 shrink-0 rounded border border-[#DCD9D1] object-cover"
-              />
+              <div className="h-12 w-14 shrink-0 overflow-hidden rounded border border-[#DCD9D1]">
+                <img
+                  src={photo.url}
+                  alt={photo.caption || photo.alt || ''}
+                  style={getCroppedImageStyle(photo)}
+                  className="h-full w-full object-cover"
+                />
+              </div>
               <input
                 type="text"
                 className="input flex-1"
@@ -149,6 +165,28 @@ function EventPhotosEditor({ value, onChange }) {
                 onChange={(e) => updateCaption(idx, e.target.value)}
               />
               <div className="flex shrink-0 items-center gap-1">
+                <IconTooltip label="Edit (Crop)">
+                  <button
+                    type="button"
+                    onClick={() => setCropTarget({ idx, srcUrl: photo.url })}
+                    className="rounded border border-[#DCD9D1] p-1.5 text-[#89877F] transition-colors hover:border-[#22221F] hover:text-[#22221F]"
+                    aria-label="Edit (Crop) photo"
+                  >
+                    <FiCrop size={13} />
+                  </button>
+                </IconTooltip>
+                <IconTooltip label="Replace / Change photo">
+                  <label className="cursor-pointer rounded border border-[#DCD9D1] p-1.5 text-[#89877F] transition-colors hover:border-[#22221F] hover:text-[#22221F]">
+                    <FiRefreshCw size={13} />
+                    <input
+                      type="file"
+                      accept="image/*"
+                      className="hidden"
+                      onChange={(e) => handleReplaceFile(idx, e)}
+                      disabled={uploading}
+                    />
+                  </label>
+                </IconTooltip>
                 <IconTooltip label="Move up">
                   <button
                     type="button"
@@ -195,6 +233,43 @@ function EventPhotosEditor({ value, onChange }) {
         onSelect={(assetPath) =>
           onChange([...photos, { url: assetPath, publicId: null, caption: '' }])
         }
+      />
+
+      <ImageCropModal
+        file={cropTarget?.file || null}
+        srcUrl={cropTarget?.srcUrl || ''}
+        initialCrop={cropTarget ? photos[cropTarget.idx]?.crop || null : null}
+        defaultAspect="original"
+        onCancel={() => setCropTarget(null)}
+        onConfirm={async ({ file, crop }) => {
+          const targetIdx = cropTarget?.idx;
+          setCropTarget(null);
+          if (targetIdx === undefined || targetIdx === null) return;
+          if (file) {
+            setUploading(true);
+            setError('');
+            try {
+              const data = await uploadSingleFile(file);
+              onChange(
+                photos.map((p, i) =>
+                  i === targetIdx
+                    ? { ...p, ...data, ...(crop ? { crop } : { crop: undefined }) }
+                    : p
+                )
+              );
+            } catch (err) {
+              setError(err?.response?.data?.message || 'Photo replace failed.');
+            } finally {
+              setUploading(false);
+            }
+          } else {
+            onChange(
+              photos.map((p, i) =>
+                i === targetIdx ? { ...p, crop: crop || undefined } : p
+              )
+            );
+          }
+        }}
       />
     </div>
   );

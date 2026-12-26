@@ -144,7 +144,7 @@ export default function ImageUploader({ value, onChange, folder = 'portfolio/ima
               onClick={() => setRecropOpen(true)}
               className="btn-secondary inline-flex items-center gap-1.5 text-xs"
             >
-              <FiCrop size={13} /> Crop
+              <FiCrop size={13} /> Edit (Crop)
             </button>
             <button
               type="button"
