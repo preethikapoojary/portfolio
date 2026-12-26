@@ -19,11 +19,11 @@ export default function Sidebar({ open = false, onClose = () => {} }) {
       )}
 
       <aside
-        className={`fixed inset-y-0 left-0 z-40 flex h-full w-64 shrink-0 flex-col border-r border-[#DCD9D1] bg-[#F6F4EF] p-5 transition-transform duration-200 md:static md:translate-x-0 md:bg-[#E9E5DC]/35 ${
+        className={`fixed inset-y-0 left-0 z-40 flex h-full w-64 shrink-0 flex-col border-r border-[#DCD9D1] bg-[#F6F4EF] p-4 transition-transform duration-200 md:static md:translate-x-0 md:bg-[#E9E5DC]/35 ${
           open ? 'translate-x-0' : '-translate-x-full'
         }`}
       >
-        <div className="mb-5 flex items-center justify-between border-b border-[#DCD9D1] pb-4">
+        <div className="mb-3 flex items-center justify-between border-b border-[#DCD9D1] pb-3">
           <Link
             href="/admin"
             onClick={onClose}
@@ -41,7 +41,7 @@ export default function Sidebar({ open = false, onClose = () => {} }) {
           </button>
         </div>
 
-        <nav className="flex-1 space-y-1.5 overflow-y-auto">
+        <nav className="flex-1 space-y-0.5 overflow-y-auto [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
           {moduleRegistry.map(({ key, label, icon: Icon, path, matchPaths, status }) => {
             const paths = matchPaths || [path];
             const isActive = paths.some((p) =>
@@ -52,7 +52,7 @@ export default function Sidebar({ open = false, onClose = () => {} }) {
                 key={key}
                 href={path}
                 onClick={onClose}
-                className={`flex items-center justify-between border-l-2 px-3 py-2.5 text-[15px] transition-colors ${
+                className={`flex items-center justify-between border-l-2 px-3 py-1.5 text-[14px] transition-colors ${
                   isActive
                     ? 'border-[#22221F] bg-[#E9E5DC]/60 font-medium text-[#22221F]'
                     : 'border-transparent text-[#89877F] hover:bg-[#E9E5DC]/40 hover:text-[#22221F]'
@@ -72,14 +72,14 @@ export default function Sidebar({ open = false, onClose = () => {} }) {
           })}
         </nav>
 
-        <div className="mt-auto border-t border-[#DCD9D1] pt-3">
+        <div className="mt-auto border-t border-[#DCD9D1] pt-2">
           <button
             type="button"
             onClick={() => {
               onClose();
               logout();
             }}
-            className="flex w-full items-center gap-3 border-l-2 border-transparent px-3 py-2.5 text-left text-[15px] font-medium text-red-600 transition-colors hover:bg-red-50 hover:text-red-700"
+            className="flex w-full items-center gap-3 border-l-2 border-transparent px-3 py-2 text-left text-[14px] font-medium text-red-600 transition-colors hover:bg-red-50 hover:text-red-700"
           >
             <FiLogOut size={17} />
             Log out
