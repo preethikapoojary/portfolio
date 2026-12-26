@@ -7,6 +7,7 @@ const fields = [
   { key: 'title', label: 'Title', type: 'text' },
   { key: 'slug', label: 'Slug (optional — auto-generated from title)', type: 'text' },
   { key: 'category', label: 'Category', type: 'text' },
+  { key: 'readMin', label: 'Read Time (minutes)', type: 'number', min: 1 },
   { key: 'excerpt', label: 'Excerpt', type: 'textarea', rows: 2 },
   { key: 'content', label: 'Content', type: 'richtext' },
   { key: 'coverImage', label: 'Cover Image', type: 'image' },
@@ -42,6 +43,11 @@ const columns = [
     ),
   },
   {
+    key: 'readMin',
+    label: 'Read Time',
+    render: (row) => `${row.readMin || 5} min`,
+  },
+  {
     key: 'publishedAt',
     label: 'Published',
     render: (row) => (row.publishedAt ? formatCalendarDate(row.publishedAt) : '—'),
@@ -67,6 +73,7 @@ export default function BlogPage() {
         title: '',
         slug: '',
         category: 'General',
+        readMin: 5,
         excerpt: '',
         content: '',
         coverImage: null,

@@ -52,7 +52,7 @@ export default function Blog() {
                 className="grid items-center gap-8 py-12 first:pt-2 last:pb-2 lg:grid-cols-12 lg:gap-12"
               >
                 <div className={`lg:col-span-6 ${imageFirst ? 'lg:order-2' : 'lg:order-1'}`}>
-                  <div className="mb-3 flex items-center gap-3 text-xs font-medium uppercase tracking-[0.18em] text-[#89877F]">
+                  <div className="mb-3 flex flex-wrap items-center gap-3 text-xs font-medium uppercase tracking-[0.18em] text-[#89877F]">
                     <span>{num}</span>
                     {dateText && (
                       <>
@@ -60,6 +60,8 @@ export default function Blog() {
                         <span>{dateText}</span>
                       </>
                     )}
+                    <span>/</span>
+                    <span>{post.readMin || 5} min read</span>
                   </div>
 
                   <Link href={detailHref} className="group block">

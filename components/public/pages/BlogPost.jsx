@@ -47,6 +47,7 @@ export default function BlogPost() {
                   year: 'numeric',
                 })}`
               : ''}
+            {` · ${post.readMin || 5} min read`}
           </p>
           <ShareMenu title={post.title} />
         </div>

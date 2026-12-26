@@ -59,6 +59,7 @@ export default function BlogPage() {
                         year: 'numeric',
                       })}`
                     : ''}
+                  {` · ${post.readMin || 5} min read`}
                 </p>
                 <h2 className="font-display text-2xl font-medium text-[#22221F] transition-colors group-hover:text-[#85806D] sm:text-3xl">
                   {post.title}

@@ -162,6 +162,7 @@ create table if not exists public.blog_posts (
   cover_image jsonb not null default '{"url": null, "publicId": null, "alt": ""}'::jsonb,
   status text not null default 'draft' check (status in ('draft', 'published')),
   category text not null default 'General',
+  read_min integer not null default 5 check (read_min >= 1),
   tags text[] not null default '{}',
   seo jsonb not null default '{"metaTitle": "", "metaDescription": "", "ogImage": {"url": null, "publicId": null, "alt": ""}}'::jsonb,
   published_at timestamptz,
