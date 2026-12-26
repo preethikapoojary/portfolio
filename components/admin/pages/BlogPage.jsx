@@ -4,13 +4,13 @@ import { blogApi } from '@/lib/adminApi/endpoints';
 import { formatCalendarDate } from '@/utils/date';
 
 const fields = [
+  { key: 'coverImage', label: 'Cover Image', type: 'image' },
   { key: 'title', label: 'Title', type: 'text' },
   { key: 'slug', label: 'Slug (optional — auto-generated from title)', type: 'text' },
   { key: 'category', label: 'Category', type: 'text' },
   { key: 'readMin', label: 'Read Time (minutes)', type: 'number', min: 1 },
   { key: 'excerpt', label: 'Excerpt', type: 'textarea', rows: 2 },
   { key: 'content', label: 'Content', type: 'richtext' },
-  { key: 'coverImage', label: 'Cover Image', type: 'image' },
   { key: 'tags', label: 'Tags', type: 'tags' },
   { key: 'status', label: 'Status', type: 'select', options: ['draft', 'scheduled', 'published'] },
   {

@@ -75,6 +75,7 @@ function RelatedProjectsEditor(value, onChange) {
 
 /* ---------- Field configuration ---------- */
 const fields = [
+  { key: 'coverImage', label: 'Cover Image (shown on the experience card — separate from certificate)', type: 'image' },
   { key: 'role', label: 'Role / Job Title', type: 'text' },
   { key: 'slug', label: 'Slug (optional — auto-generated from role)', type: 'text' },
   { key: 'company', label: 'Company / Organization', type: 'text' },
@@ -83,7 +84,6 @@ const fields = [
   { key: 'endDate', label: 'End Date', type: 'date' },
   { key: 'isCurrent', label: 'I currently work here (shows "Present")', type: 'checkbox' },
   { key: 'description', label: 'Overview / Description', type: 'richtext' },
-  { key: 'coverImage', label: 'Cover Image (shown on the experience card — separate from certificate)', type: 'image' },
   {
     key: 'responsibilities',
     label: 'What I Worked On (one per line)',

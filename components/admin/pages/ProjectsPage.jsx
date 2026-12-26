@@ -132,6 +132,7 @@ function CategorySelectField({ value, onChange }) {
 }
 
 const fields = [
+  { key: 'coverImage', label: 'Cover Image (shown on the project card — separate from screenshots)', type: 'image' },
   { key: 'title', label: 'Title', type: 'text' },
   { key: 'slug', label: 'Slug (optional — auto-generated from title)', type: 'text' },
   {
@@ -142,7 +143,6 @@ const fields = [
   },
   { key: 'shortDescription', label: 'Short Description', type: 'textarea', rows: 2 },
   { key: 'longDescription', label: 'Full Description', type: 'richtext' },
-  { key: 'coverImage', label: 'Cover Image (shown on the project card — separate from screenshots)', type: 'image' },
   { key: 'screenshots', label: 'Screenshots', type: 'images' },
   { key: 'technologies', label: 'Technologies', type: 'tags' },
   { key: 'githubUrl', label: 'GitHub URL', type: 'text' },

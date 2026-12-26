@@ -66,6 +66,20 @@ export default function HeroPage() {
 
       <form onSubmit={save} className="space-y-6">
         <section className="card space-y-4">
+          <div>
+            <h2 className="font-medium">Hero Photo</h2>
+            <p className="mt-1 text-xs text-muted">
+              Dedicated image for the Hero section on the home page (independent from About Photo). If empty, falls back to your About Photo.
+            </p>
+          </div>
+          <ImageUploader
+            value={hero.photo}
+            onChange={(media) => setHero('photo', media || null)}
+            folder="portfolio/hero"
+          />
+        </section>
+
+        <section className="card space-y-4">
           <h2 className="font-medium">Headline &amp; Intro</h2>
           <div>
             <label className="label">Headline</label>
@@ -133,20 +147,6 @@ export default function HeroPage() {
               </label>
             </div>
           </div>
-        </section>
-
-        <section className="card space-y-4">
-          <div>
-            <h2 className="font-medium">Hero Photo</h2>
-            <p className="mt-1 text-xs text-muted">
-              Dedicated image for the Hero section on the home page (independent from About Photo). If empty, falls back to your About Photo.
-            </p>
-          </div>
-          <ImageUploader
-            value={hero.photo}
-            onChange={(media) => setHero('photo', media || null)}
-            folder="portfolio/hero"
-          />
         </section>
 
         {error && <p className="text-xs text-red-600">{error}</p>}
