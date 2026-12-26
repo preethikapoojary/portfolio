@@ -15,53 +15,56 @@ export default function ProjectsPage() {
   const { settings } = useSettings();
   const copy = getPageCopy(settings, 'projects');
   const { data: projects, loading } = useFetch(() => api.getProjects(), []);
-  const { data: remoteCategories } = useFetch(() => api.getProjectCategories(), []);
-  const [category, setCategory] = useState('All');
+  const [sortBy, setSortBy] = useState('curated');
 
-  const categories = [
-    'All',
-    ...new Set([
-      ...(Array.isArray(remoteCategories) ? remoteCategories : []),
-      ...(projects || []).map((p) => p.category || 'General'),
-    ]),
-  ];
-  const filtered =
-    category === 'All'
-      ? projects || []
-      : (projects || []).filter((p) => (p.category || 'General') === category);
+  const sortedProjects = [...(projects || [])].sort((a, b) => {
+    if (sortBy === 'latest') {
+      return new Date(b.createdAt || 0).getTime() - new Date(a.createdAt || 0).getTime();
+    }
+    if (sortBy === 'oldest') {
+      return new Date(a.createdAt || 0).getTime() - new Date(b.createdAt || 0).getTime();
+    }
+    const orderDiff = (a.order ?? 0) - (b.order ?? 0);
+    if (orderDiff !== 0) return orderDiff;
+    return new Date(b.createdAt || 0).getTime() - new Date(a.createdAt || 0).getTime();
+  });
 
   return (
     <div className="mx-auto max-w-6xl px-6 pb-20 sm:px-8">
       <PageHeader
         eyebrow={copy.eyebrow}
-        title={!loading && projects ? `${copy.title} (${filtered.length})` : copy.title}
+        title={!loading && projects ? `${copy.title} (${sortedProjects.length})` : copy.title}
         description={copy.description}
       />
 
-      {categories.length > 2 && (
-        <div className="flex flex-wrap gap-2 border-b border-[#DCD9D1] py-6">
-          {categories.map((cat) => (
-            <button
-              key={cat}
-              type="button"
-              onClick={() => setCategory(cat)}
-              className={`border px-3.5 py-1.5 text-xs font-medium transition-colors ${
-                category === cat
-                  ? 'border-[#22221F] bg-[#22221F] text-[#F6F4EF]'
-                  : 'border-[#DCD9D1] bg-transparent text-[#89877F] hover:border-[#22221F] hover:text-[#22221F]'
-              }`}
-            >
-              {cat}
-            </button>
-          ))}
+      <div className="flex flex-wrap items-center justify-between gap-4 border-b border-[#DCD9D1] py-4">
+        <div className="flex items-center gap-2.5">
+          <label
+            htmlFor="projects-sort"
+            className="text-[11px] font-medium uppercase tracking-[0.16em] text-[#89877F]"
+          >
+            Sort By
+          </label>
+          <select
+            id="projects-sort"
+            value={sortBy}
+            onChange={(e) => setSortBy(e.target.value)}
+            className="border border-[#DCD9D1] bg-[#F6F4EF] px-3 py-1.5 text-xs font-medium text-[#22221F] outline-none transition-colors focus:border-[#22221F]"
+          >
+            <option value="curated">Curated Order</option>
+            <option value="latest">Latest</option>
+            <option value="oldest">Oldest</option>
+          </select>
         </div>
-      )}
+
+        <ShareMenu path="/projects" title={copy.title || 'Projects'} />
+      </div>
 
       {loading ? (
         <p className="py-12 text-sm text-[#89877F]">Loading projects…</p>
       ) : (
         <div className="divide-y divide-[#DCD9D1]">
-          {filtered.map((project, index) => (
+          {sortedProjects.map((project, index) => (
             <article
               key={project._id}
               className="grid items-start gap-8 py-12 lg:grid-cols-12 lg:gap-12"
