@@ -1,6 +1,7 @@
 export const EMAIL_RE = /^[^\s@<>'"]+@[^\s@<>'"]+\.[^\s@<>'"]{2,}$/;
 export const LINKEDIN_PROFILE_RE = /^https:\/\/(www\.)?linkedin\.com\/in\/[^/\s<>'"]+\/?(\?[^\s<>'"]*)?$/i;
 export const GITHUB_PROFILE_RE = /^https:\/\/(www\.)?github\.com\/[^/\s<>'"]+\/?(\?[^\s<>'"]*)?$/i;
+export const PORTFOLIO_URL_RE = /^https:\/\/[a-z0-9-]+(\.[a-z0-9-]+)+([/:?#][^\s<>'"]*)?$/i;
 
 const UNSAFE_SCRIPT_RE =
   /(<\s*\/?\s*(script|iframe|object|embed|svg|style|link|meta|base)\b|javascript\s*:|vbscript\s*:|data\s*:\s*text\/html|on[a-z]+\s*=|\0)/i;
@@ -29,6 +30,11 @@ export function isValidLinkedInUrl(url) {
 export function isValidGitHubUrl(url) {
   const val = String(url || '').trim();
   return GITHUB_PROFILE_RE.test(val) && !containsUnsafeScript(val);
+}
+
+export function isValidPortfolioUrl(url) {
+  const val = String(url || '').trim();
+  return PORTFOLIO_URL_RE.test(val) && !containsUnsafeScript(val);
 }
 
 export function isSafeMediaUrl(url) {

@@ -11,6 +11,7 @@ import {
   containsUnsafeScript,
   isValidGitHubUrl,
   isValidLinkedInUrl,
+  isValidPortfolioUrl,
 } from '@/utils/validation';
 import PageHeader from '@/components/public/common/PageHeader';
 import { getPageCopy } from '@/utils/pageCopy';
@@ -30,6 +31,7 @@ export default function ContactPage() {
     company: '',
     linkedinUrl: '',
     githubUrl: '',
+    portfolioUrl: '',
   });
   const [turnstileToken, setTurnstileToken] = useState('');
   const [submitting, setSubmitting] = useState(false);
@@ -61,8 +63,13 @@ export default function ContactPage() {
       setError('GitHub link has a problem. Please enter a link starting with https://github.com/');
       return;
     }
+    const portfolio = form.portfolioUrl.trim();
+    if (portfolio && !isValidPortfolioUrl(portfolio)) {
+      setError('Portfolio link has a problem. Please enter a valid URL starting with https://');
+      return;
+    }
     if (
-      [form.name, form.email, form.purpose, form.company, linkedin, github, form.message].some(
+      [form.name, form.email, form.purpose, form.company, linkedin, github, portfolio, form.message].some(
         containsUnsafeScript
       )
     ) {
@@ -85,6 +92,7 @@ export default function ContactPage() {
         company: '',
         linkedinUrl: '',
         githubUrl: '',
+        portfolioUrl: '',
       });
     } catch (err) {
       setError(err?.response?.data?.message || 'Unable to send message. Please try again.');
@@ -275,6 +283,20 @@ export default function ContactPage() {
                     className="w-full border border-[#DCD9D1] bg-[#F6F4EF] px-3.5 py-2.5 text-sm text-[#22221F] outline-none transition-colors focus:border-[#22221F]"
                   />
                 </div>
+              </div>
+
+              <div>
+                <label htmlFor="portfolioUrl" className="mb-2 block text-xs font-medium uppercase tracking-[0.12em] text-[#89877F]">
+                  Portfolio URL (Optional)
+                </label>
+                <input
+                  id="portfolioUrl"
+                  type="url"
+                  placeholder="https://your-portfolio.com"
+                  value={form.portfolioUrl}
+                  onChange={(e) => setForm({ ...form, portfolioUrl: e.target.value })}
+                  className="w-full border border-[#DCD9D1] bg-[#F6F4EF] px-3.5 py-2.5 text-sm text-[#22221F] outline-none transition-colors focus:border-[#22221F]"
+                />
               </div>
 
               {turnstileSiteKey && (

@@ -23,6 +23,7 @@ import { downloadTestimonialImage } from '@/utils/downloadTestimonialImage';
 import { getCroppedImageStyle } from '@/utils/croppedImage';
 import { useSettings } from '@/context/SettingsContext';
 import { getPageCopy } from '@/utils/pageCopy';
+import { isValidPortfolioUrl } from '@/utils/validation';
 
 const googleClientId = process.env.NEXT_PUBLIC_GOOGLE_CLIENT_ID;
 const turnstileSiteKey = process.env.NEXT_PUBLIC_TURNSTILE_SITE_KEY;
@@ -48,6 +49,7 @@ export default function TestimonialsPage() {
     email: '',
     linkedinUrl: '',
     githubUrl: '',
+    portfolioUrl: '',
     message: '',
     rating: 5,
     avatar: { url: null, publicId: null, alt: '' },
@@ -118,12 +120,17 @@ export default function TestimonialsPage() {
       setError('GitHub link has a problem. Please enter a URL starting with https://github.com/');
       return;
     }
+    const portfolio = form.portfolioUrl.trim();
+    if (portfolio && !isValidPortfolioUrl(portfolio)) {
+      setError('Portfolio link has a problem. Please enter a valid URL starting with https://');
+      return;
+    }
     if (form.message.trim().length > 280) {
       setError('Testimonial message must be 280 characters or less.');
       return;
     }
     if (
-      [form.name, form.role, form.email, linkedin, github, form.message].some((v) =>
+      [form.name, form.role, form.email, linkedin, github, portfolio, form.message].some((v) =>
         /(<\s*\/?\s*(script|iframe|object|embed|svg)\b|javascript\s*:|on[a-z]+\s*=|\0)/i.test(
           String(v || '')
         )
@@ -148,6 +155,7 @@ export default function TestimonialsPage() {
         email: '',
         linkedinUrl: '',
         githubUrl: '',
+        portfolioUrl: '',
         message: '',
         rating: 5,
         avatar: { url: null, publicId: null, alt: '' },
@@ -336,6 +344,23 @@ export default function TestimonialsPage() {
             className="w-full border border-[#DCD9D1] bg-[#F6F4EF] px-3.5 py-2.5 text-sm text-[#22221F] outline-none transition-colors focus:border-[#22221F]"
           />
         </div>
+      </div>
+
+      <div>
+        <label
+          htmlFor="t-portfolio"
+          className="mb-1.5 block text-xs font-medium uppercase tracking-[0.12em] text-[#89877F]"
+        >
+          Portfolio URL (Optional)
+        </label>
+        <input
+          id="t-portfolio"
+          type="url"
+          value={form.portfolioUrl}
+          onChange={(e) => setForm({ ...form, portfolioUrl: e.target.value })}
+          placeholder="https://your-portfolio.com"
+          className="w-full border border-[#DCD9D1] bg-[#F6F4EF] px-3.5 py-2.5 text-sm text-[#22221F] outline-none transition-colors focus:border-[#22221F]"
+        />
       </div>
 
       {turnstileSiteKey && (

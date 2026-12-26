@@ -22,6 +22,8 @@ const editFields = [
   { key: 'linkedinVerified', label: 'Verified LinkedIn Link (show on public site)', type: 'checkbox' },
   { key: 'githubUrl', label: 'GitHub URL', type: 'text' },
   { key: 'githubVerified', label: 'Verified GitHub Link (show on public site)', type: 'checkbox' },
+  { key: 'portfolioUrl', label: 'Portfolio URL', type: 'text' },
+  { key: 'portfolioVerified', label: 'Verified Portfolio Link (show on public site)', type: 'checkbox' },
   { key: 'message', label: 'Testimonial (max 290 chars)', type: 'textarea', rows: 4, maxLength: 290 },
   { key: 'order', label: 'Sort Order (Testimonials Page)', type: 'number', min: 1 },
   { key: 'homeOrder', label: 'Home Page Order (1, 2, 3… leave empty to hide from Home priority)', type: 'number', min: 1 },
@@ -187,7 +189,7 @@ export default function TestimonialsPage() {
                           </p>
                         )}
                         <p className="mt-1.5 text-sm text-[#22221F]">{t.message}</p>
-                        {(t.linkedinUrl || t.githubUrl || t.email) && (
+                        {(t.linkedinUrl || t.githubUrl || t.portfolioUrl || t.email) && (
                           <p className="mt-1 text-xs text-muted">
                             {t.email && <span>{t.email} </span>}
                             {t.linkedinUrl && (
@@ -198,6 +200,11 @@ export default function TestimonialsPage() {
                             {t.githubUrl && (
                               <a href={t.githubUrl} target="_blank" rel="noreferrer" className="text-primary hover:underline">
                                 GitHub{t.githubVerified ? ' ✓' : ' (unverified)'}
+                              </a>
+                            )}{' '}
+                            {t.portfolioUrl && (
+                              <a href={t.portfolioUrl} target="_blank" rel="noreferrer" className="text-primary hover:underline">
+                                Portfolio{t.portfolioVerified ? ' ✓' : ' (unverified)'}
                               </a>
                             )}
                           </p>

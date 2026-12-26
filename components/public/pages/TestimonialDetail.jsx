@@ -2,7 +2,7 @@
 
 import { useState } from 'react';
 import Link from 'next/link';
-import { FiArrowLeft, FiDownload, FiGithub, FiLinkedin } from 'react-icons/fi';
+import { FiArrowLeft, FiDownload, FiGithub, FiGlobe, FiLinkedin } from 'react-icons/fi';
 import { useFetch } from '@/hooks/useFetch';
 import api from '@/api/endpoints';
 import ShareMenu from '@/components/public/common/ShareMenu';
@@ -106,8 +106,8 @@ export default function TestimonialDetail({ slug }) {
             </div>
           </div>
 
-          {(item.linkedinUrl || item.githubUrl) && (
-            <div className="flex items-center gap-4 text-[#89877F]">
+          {(item.linkedinUrl || item.githubUrl || item.portfolioUrl) && (
+            <div className="flex flex-wrap items-center gap-4 text-[#89877F]">
               {item.linkedinUrl && (
                 <a
                   href={item.linkedinUrl}
@@ -126,6 +126,16 @@ export default function TestimonialDetail({ slug }) {
                   className="inline-flex items-center gap-1.5 text-xs font-medium uppercase tracking-[0.08em] transition-colors hover:text-[#22221F]"
                 >
                   <FiGithub size={14} /> GitHub
+                </a>
+              )}
+              {item.portfolioUrl && (
+                <a
+                  href={item.portfolioUrl}
+                  target="_blank"
+                  rel="noreferrer"
+                  className="inline-flex items-center gap-1.5 text-xs font-medium uppercase tracking-[0.08em] transition-colors hover:text-[#22221F]"
+                >
+                  <FiGlobe size={14} /> Portfolio
                 </a>
               )}
             </div>

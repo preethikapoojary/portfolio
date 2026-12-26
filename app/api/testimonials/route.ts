@@ -10,6 +10,7 @@ import {
   isSafeMediaUrl,
   isValidGitHubUrl,
   isValidLinkedInUrl,
+  isValidPortfolioUrl,
   sanitizePlainText,
 } from "@/utils/validation";
 
@@ -53,6 +54,7 @@ export async function POST(req: Request) {
       email = "",
       linkedinUrl = "",
       githubUrl = "",
+      portfolioUrl = "",
       message,
       avatar = { url: null, publicId: null, alt: "" },
       rating = 5,
@@ -63,7 +65,7 @@ export async function POST(req: Request) {
       return fail("Name, role, and message are required", 400);
     }
     if (
-      [name, role, email, linkedinUrl, githubUrl, message, avatar?.url].some(
+      [name, role, email, linkedinUrl, githubUrl, portfolioUrl, message, avatar?.url].some(
         containsUnsafeScript
       )
     ) {
@@ -81,6 +83,10 @@ export async function POST(req: Request) {
     const cleanGithub = String(githubUrl || "").trim();
     if (cleanGithub && !isValidGitHubUrl(cleanGithub)) {
       return fail("GitHub URL must start with https://github.com/", 400);
+    }
+    const cleanPortfolio = String(portfolioUrl || "").trim();
+    if (cleanPortfolio && !isValidPortfolioUrl(cleanPortfolio)) {
+      return fail("Portfolio URL must start with https:// and be a valid website link", 400);
     }
     if (!isSafeMediaUrl(avatar?.url)) {
       return fail("Invalid avatar URL", 400);
@@ -117,6 +123,7 @@ export async function POST(req: Request) {
         email: cleanEmail,
         linkedin_url: cleanLinkedin,
         github_url: cleanGithub,
+        portfolio_url: cleanPortfolio,
         message: cleanMessage,
         avatar: {
           url: avatar?.url || null,

@@ -250,7 +250,7 @@ export default function MessagesPage() {
                 </div>
               </div>
 
-              {(viewing.linkedinUrl || viewing.githubUrl) && (
+              {(viewing.linkedinUrl || viewing.githubUrl || viewing.portfolioUrl) && (
                 <div className="flex flex-wrap gap-2.5">
                   {viewing.linkedinUrl && (
                     <a
@@ -270,6 +270,16 @@ export default function MessagesPage() {
                       className="inline-flex items-center gap-1.5 border border-[#DCD9D1] bg-[#F6F4EF] px-3 py-1.5 text-xs font-medium text-[#22221F] transition-colors hover:border-[#22221F]"
                     >
                       GitHub <FiExternalLink size={12} />
+                    </a>
+                  )}
+                  {viewing.portfolioUrl && (
+                    <a
+                      href={viewing.portfolioUrl}
+                      target="_blank"
+                      rel="noreferrer"
+                      className="inline-flex items-center gap-1.5 border border-[#DCD9D1] bg-[#F6F4EF] px-3 py-1.5 text-xs font-medium text-[#22221F] transition-colors hover:border-[#22221F]"
+                    >
+                      Portfolio <FiExternalLink size={12} />
                     </a>
                   )}
                 </div>

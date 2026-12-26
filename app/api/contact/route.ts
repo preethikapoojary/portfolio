@@ -8,6 +8,7 @@ import {
   containsUnsafeScript,
   isValidGitHubUrl,
   isValidLinkedInUrl,
+  isValidPortfolioUrl,
   sanitizePlainText,
 } from "@/utils/validation";
 
@@ -34,6 +35,7 @@ export async function POST(req: Request) {
       company = "",
       linkedinUrl = "",
       githubUrl = "",
+      portfolioUrl = "",
       message,
       turnstileToken,
     } = body;
@@ -43,7 +45,7 @@ export async function POST(req: Request) {
     }
 
     if (
-      [name, email, subject, purpose, company, linkedinUrl, githubUrl, message].some(
+      [name, email, subject, purpose, company, linkedinUrl, githubUrl, portfolioUrl, message].some(
         containsUnsafeScript
       )
     ) {
@@ -66,6 +68,11 @@ export async function POST(req: Request) {
     const cleanGithub = String(githubUrl || "").trim();
     if (cleanGithub && !isValidGitHubUrl(cleanGithub)) {
       return fail("GitHub URL must start with https://github.com/", 400);
+    }
+
+    const cleanPortfolio = String(portfolioUrl || "").trim();
+    if (cleanPortfolio && !isValidPortfolioUrl(cleanPortfolio)) {
+      return fail("Portfolio URL must start with https:// and be a valid website link", 400);
     }
 
     const cleanName = sanitizePlainText(name, 120);
@@ -97,6 +104,7 @@ export async function POST(req: Request) {
         company: cleanCompany,
         linkedin_url: cleanLinkedin,
         github_url: cleanGithub,
+        portfolio_url: cleanPortfolio,
         message: cleanMessage,
       })
       .select()
