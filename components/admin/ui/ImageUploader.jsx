@@ -5,6 +5,7 @@ import axiosClient from '@/lib/adminApi/axiosClient';
 import AssetPickerModal from './AssetPickerModal';
 import ImageCropModal from '@/components/common/ImageCropModal';
 import { getCroppedImageStyle } from '@/utils/croppedImage';
+import { useAdminToast } from '@/context/AdminToastContext';
 
 /**
  * Image field with live preview, manual path/URL input, Clear, /public/assets
@@ -61,6 +62,7 @@ export default function ImageUploader({ value, onChange, folder = 'portfolio/ima
   const [pendingFile, setPendingFile] = useState(null);
   const [recropOpen, setRecropOpen] = useState(false);
   const [error, setError] = useState('');
+  const toast = useAdminToast();
 
   const uploadFile = async (file, crop) => {
     if (!file) return;
@@ -71,10 +73,9 @@ export default function ImageUploader({ value, onChange, folder = 'portfolio/ima
       const formData = new FormData();
       formData.append('file', prepared);
       formData.append('folder', folder);
-      const res = await axiosClient.post('/admin/upload/image', formData, {
-        headers: { 'Content-Type': 'multipart/form-data' },
-      });
+      const res = await axiosClient.post('/admin/upload/image', formData);
       onChange({ ...res.data.data, alt: value?.alt || '', ...(crop ? { crop } : {}) });
+      toast.success('Image uploaded');
     } catch (err) {
       const msg =
         err?.response?.data?.message ||
@@ -82,6 +83,7 @@ export default function ImageUploader({ value, onChange, folder = 'portfolio/ima
           ? 'Image exceeds the 4.5 MB upload limit. Please try a smaller file.'
           : err?.message || 'Upload failed. Please try again.');
       setError(msg);
+      toast.error(msg);
     } finally {
       setUploading(false);
     }

@@ -1,6 +1,6 @@
 'use client';
 
-import { createContext, useCallback, useContext, useState } from 'react';
+import { createContext, useCallback, useContext, useMemo, useState } from 'react';
 import { FiAlertCircle, FiCheckCircle, FiInfo, FiX } from 'react-icons/fi';
 
 const AdminToastContext = createContext({
@@ -29,12 +29,15 @@ export function AdminToastProvider({ children }) {
     []
   );
 
-  const value = {
-    showToast,
-    success: (msg) => showToast(msg, 'success'),
-    error: (msg) => showToast(msg, 'error'),
-    info: (msg) => showToast(msg, 'info'),
-  };
+  const value = useMemo(
+    () => ({
+      showToast,
+      success: (msg) => showToast(msg, 'success'),
+      error: (msg) => showToast(msg, 'error'),
+      info: (msg) => showToast(msg, 'info'),
+    }),
+    [showToast]
+  );
 
   return (
     <AdminToastContext.Provider value={value}>
@@ -42,15 +45,16 @@ export function AdminToastProvider({ children }) {
       {toasts.length > 0 && (
         <div
           aria-live="polite"
-          className="pointer-events-none fixed bottom-5 right-5 z-[100] flex max-w-sm flex-col gap-2"
+          style={{ zIndex: 9999 }}
+          className="pointer-events-none fixed bottom-5 right-5 flex max-w-sm flex-col gap-2"
         >
           {toasts.map((t) => {
             const styles =
               t.type === 'error'
-                ? 'border-red-300 bg-red-50 text-red-800'
+                ? 'border-red-700 bg-red-600 text-white'
                 : t.type === 'info'
-                  ? 'border-[#DCD9D1] bg-[#F6F4EF] text-[#22221F]'
-                  : 'border-emerald-300 bg-emerald-50 text-emerald-800';
+                  ? 'border-[#22221F] bg-[#22221F] text-[#F6F4EF]'
+                  : 'border-emerald-700 bg-emerald-600 text-white';
             const Icon =
               t.type === 'error'
                 ? FiAlertCircle
