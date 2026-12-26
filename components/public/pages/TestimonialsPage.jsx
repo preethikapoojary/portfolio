@@ -24,6 +24,7 @@ import { getCroppedImageStyle } from '@/utils/croppedImage';
 import { useSettings } from '@/context/SettingsContext';
 import { getPageCopy } from '@/utils/pageCopy';
 import { isValidPortfolioUrl } from '@/utils/validation';
+import SortAndShareBar, { sortByCuratedOrDate } from '@/components/public/common/SortAndShareBar';
 
 const googleClientId = process.env.NEXT_PUBLIC_GOOGLE_CLIENT_ID;
 const turnstileSiteKey = process.env.NEXT_PUBLIC_TURNSTILE_SITE_KEY;
@@ -41,6 +42,7 @@ export default function TestimonialsPage() {
   const { settings } = useSettings();
   const pageCopy = getPageCopy(settings, 'testimonials');
   const { data: testimonials, loading, refetch } = useFetch(api.getApprovedTestimonials, []);
+  const [sortBy, setSortBy] = useState('curated');
   const [googleUser, setGoogleUser] = useState(null);
   const [form, setForm] = useState({
     name: '',
@@ -168,7 +170,7 @@ export default function TestimonialsPage() {
     }
   };
 
-  const approved = testimonials || [];
+  const approved = sortByCuratedOrDate(testimonials || [], sortBy);
   const showGoogleGate = Boolean(googleClientId && !googleUser);
 
   const formContent = (
@@ -407,6 +409,16 @@ export default function TestimonialsPage() {
           </a>
         </div>
       </header>
+
+      <div className="mb-10">
+        <SortAndShareBar
+          id="testimonials-sort"
+          sortBy={sortBy}
+          onSortChange={setSortBy}
+          sharePath="/testimonials"
+          shareTitle={pageCopy.title || 'Testimonials'}
+        />
+      </div>
 
       {/* 3-Column Approved Testimonials Grid */}
       {loading ? (
