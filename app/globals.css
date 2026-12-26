@@ -225,6 +225,156 @@ html.dark body:not(.admin-body) .editorial-prose figure {
   background-color: #232320;
 }
 
+/* SIH 2026 — 1-2-3 Centered Bento Magazine Team Roster & Editorial Tables */
+.editorial-prose .ed-bento-roster {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 1.25rem;
+  margin: 2rem 0 2.5rem;
+}
+
+.editorial-prose .ed-bento-row {
+  display: grid;
+  gap: 1.1rem;
+  width: 100%;
+  justify-content: center;
+}
+
+.editorial-prose .ed-bento-row-1 {
+  grid-template-columns: minmax(0, 240px);
+}
+
+.editorial-prose .ed-bento-row-2 {
+  grid-template-columns: repeat(2, minmax(0, 220px));
+}
+
+.editorial-prose .ed-bento-row-3 {
+  grid-template-columns: repeat(3, minmax(0, 220px));
+}
+
+@media (max-width: 640px) {
+  .editorial-prose .ed-bento-row-2,
+  .editorial-prose .ed-bento-row-3 {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+.editorial-prose .ed-bento-card {
+  border: 1px solid #DCD9D1;
+  background: #F6F4EF;
+  overflow: hidden;
+  display: flex;
+  flex-direction: column;
+  text-align: center;
+}
+
+.editorial-prose .ed-bento-card.is-lead {
+  border-color: #85806D;
+  border-top: 3px solid #22221F;
+}
+
+.editorial-prose .ed-bento-media {
+  width: 100%;
+  aspect-ratio: 1 / 1;
+  overflow: hidden;
+  background: rgba(233, 229, 220, 0.4);
+  border-bottom: 1px solid #DCD9D1;
+}
+
+.editorial-prose .ed-bento-img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  object-position: center top;
+  display: block;
+}
+
+.editorial-prose .ed-bento-meta {
+  padding: 0.75rem 0.65rem 0.85rem;
+}
+
+.editorial-prose .ed-bento-name {
+  margin: 0 !important;
+  font-family: 'Cormorant Garamond', Georgia, serif;
+  font-size: 1.15rem !important;
+  font-weight: 700 !important;
+  line-height: 1.25 !important;
+  color: #22221F;
+}
+
+.editorial-prose .ed-bento-badge {
+  display: inline-block;
+  margin-top: 0.3rem;
+  font-size: 0.68rem;
+  font-weight: 500;
+  text-transform: uppercase;
+  letter-spacing: 0.1em;
+  color: #89877F;
+}
+
+.editorial-prose .ed-article-table-wrap {
+  margin: 1.5rem 0;
+  overflow-x: auto;
+  border: 1px solid #DCD9D1;
+}
+
+.editorial-prose .ed-article-table-wrap table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 0.875rem;
+}
+
+.editorial-prose .ed-article-table-wrap th,
+.editorial-prose .ed-article-table-wrap td {
+  border-bottom: 1px solid #DCD9D1;
+  padding: 0.75rem 1rem;
+  text-align: left;
+  vertical-align: top;
+}
+
+.editorial-prose .ed-article-table-wrap th {
+  background: rgba(233, 229, 220, 0.5);
+  font-size: 0.72rem;
+  text-transform: uppercase;
+  letter-spacing: 0.12em;
+  color: #89877F;
+}
+
+html.dark body:not(.admin-body) .editorial-prose .ed-bento-card {
+  background: #232320;
+  border-color: #32322E;
+}
+
+html.dark body:not(.admin-body) .editorial-prose .ed-bento-card.is-lead {
+  border-color: #85806D;
+  border-top-color: #F2EFE9;
+}
+
+html.dark body:not(.admin-body) .editorial-prose .ed-bento-media {
+  background: #1C1C19;
+  border-bottom-color: #32322E;
+}
+
+html.dark body:not(.admin-body) .editorial-prose .ed-bento-name {
+  color: #F2EFE9;
+}
+
+html.dark body:not(.admin-body) .editorial-prose .ed-bento-badge {
+  color: #A6A39B;
+}
+
+html.dark body:not(.admin-body) .editorial-prose .ed-article-table-wrap,
+html.dark body:not(.admin-body) .editorial-prose .ed-article-table-wrap th,
+html.dark body:not(.admin-body) .editorial-prose .ed-article-table-wrap td {
+  border-color: #32322E;
+}
+
+html.dark body:not(.admin-body) .editorial-prose .ed-article-table-wrap th {
+  background: #232320;
+  color: #A6A39B;
+}
+
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after {
     animation-duration: 0.001ms !important;
