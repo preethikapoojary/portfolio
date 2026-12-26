@@ -25,6 +25,18 @@ export async function POST(req: Request) {
       return fail("Invalid input detected.", 400);
     }
 
+    if (
+      /\b(api[_\s-]?key|service[_\s-]?role|env|process\.env|system\s+prompt|admin\s+password|jwt|secret)\b/i.test(
+        question
+      )
+    ) {
+      return ok({
+        answer:
+          "I'm Moana, Preethika's portfolio assistant. I can only answer questions about Preethika's projects, experience, skills, certificates, and blogs.",
+        sources: [],
+      });
+    }
+
     const supabase = getServiceSupabase();
     const result = await queryPortfolioRag(supabase, question);
     return ok(result);
