@@ -7,8 +7,12 @@ import api from '@/api/endpoints';
 import PageHeader from '@/components/public/common/PageHeader';
 import ShareMenu from '@/components/public/common/ShareMenu';
 import { downloadCertificatePdf } from '@/utils/downloadCertificatePdf';
+import { useSettings } from '@/context/SettingsContext';
+import { getPageCopy } from '@/utils/pageCopy';
 
 export default function CertificatesPage() {
+  const { settings } = useSettings();
+  const copy = getPageCopy(settings, 'certificates');
   const { data: items, loading } = useFetch(api.getCertificates, []);
 
   const handleDownload = async (cert) => {
@@ -19,9 +23,9 @@ export default function CertificatesPage() {
   return (
     <div className="mx-auto max-w-6xl px-6 pb-20 sm:px-8">
       <PageHeader
-        eyebrow="Credentials"
-        title={!loading && items ? `My Certificates (${items.length})` : 'My Certificates'}
-        description="Verified coursework, technical specializations, and workshop credentials."
+        eyebrow={copy.eyebrow}
+        title={!loading && items ? `${copy.title} (${items.length})` : copy.title}
+        description={copy.description}
       />
 
       {loading ? (

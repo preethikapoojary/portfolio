@@ -8,8 +8,12 @@ import api from '@/api/endpoints';
 import PageHeader from '@/components/public/common/PageHeader';
 import ShareMenu from '@/components/public/common/ShareMenu';
 import { getCroppedImageStyle } from '@/utils/croppedImage';
+import { useSettings } from '@/context/SettingsContext';
+import { getPageCopy } from '@/utils/pageCopy';
 
 export default function ProjectsPage() {
+  const { settings } = useSettings();
+  const copy = getPageCopy(settings, 'projects');
   const { data: projects, loading } = useFetch(() => api.getProjects(), []);
   const { data: remoteCategories } = useFetch(() => api.getProjectCategories(), []);
   const [category, setCategory] = useState('All');
@@ -29,9 +33,9 @@ export default function ProjectsPage() {
   return (
     <div className="mx-auto max-w-6xl px-6 pb-20 sm:px-8">
       <PageHeader
-        eyebrow="Selected Work"
-        title={!loading && projects ? `My Projects (${filtered.length})` : 'My Projects'}
-        description="A collection of machine learning systems, database applications, and software engineering projects."
+        eyebrow={copy.eyebrow}
+        title={!loading && projects ? `${copy.title} (${filtered.length})` : copy.title}
+        description={copy.description}
       />
 
       {categories.length > 2 && (

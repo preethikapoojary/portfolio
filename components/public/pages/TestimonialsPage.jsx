@@ -21,6 +21,8 @@ import VerifiedProfileLinks from '@/components/public/common/VerifiedProfileLink
 import ImageCropModal from '@/components/common/ImageCropModal';
 import { downloadTestimonialImage } from '@/utils/downloadTestimonialImage';
 import { getCroppedImageStyle } from '@/utils/croppedImage';
+import { useSettings } from '@/context/SettingsContext';
+import { getPageCopy } from '@/utils/pageCopy';
 
 const googleClientId = process.env.NEXT_PUBLIC_GOOGLE_CLIENT_ID;
 const turnstileSiteKey = process.env.NEXT_PUBLIC_TURNSTILE_SITE_KEY;
@@ -35,6 +37,8 @@ function decodeJwtPayload(token) {
 }
 
 export default function TestimonialsPage() {
+  const { settings } = useSettings();
+  const pageCopy = getPageCopy(settings, 'testimonials');
   const { data: testimonials, loading, refetch } = useFetch(api.getApprovedTestimonials, []);
   const [googleUser, setGoogleUser] = useState(null);
   const [form, setForm] = useState({
@@ -360,13 +364,13 @@ export default function TestimonialsPage() {
       {/* Centered Page Header */}
       <header className="mb-14 text-center">
         <p className="mb-2 text-xs font-medium uppercase tracking-[0.2em] text-[#89877F]">
-          What others say
+          {pageCopy.eyebrow}
         </p>
         <h1 className="font-display text-5xl font-medium tracking-tight text-[#22221F] sm:text-6xl">
-          Testimonials
+          {pageCopy.title}
         </h1>
         <p className="mt-3 text-sm italic text-[#89877F] sm:text-base">
-          All testimonials are manually reviewed before publication.
+          {pageCopy.description}
         </p>
 
         <div className="mt-7">

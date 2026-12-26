@@ -5,9 +5,12 @@ import { useSettings } from '@/context/SettingsContext';
 import { getNonEmailSocialLinks } from '@/utils/socialLinks';
 
 export default function Footer() {
-  const { profile } = useSettings();
+  const { profile, settings } = useSettings();
   const socialLinks = getNonEmailSocialLinks(profile);
   const fullName = profile?.name ? `${profile.name} Poojary` : 'Preethika Poojary';
+  const footerTagline =
+    settings?.footerText ||
+    'Information Science & Engineering student and aspiring Software Developer.';
   const startYear = 2026;
   const currentYear = new Date().getFullYear();
   const yearText = currentYear > startYear ? `${startYear}–${currentYear}` : `${startYear}`;
@@ -19,7 +22,7 @@ export default function Footer() {
           <div>
             <p className="font-display text-xl font-semibold text-[#22221F]">{fullName}</p>
             <p className="mt-1.5 max-w-md text-xs leading-relaxed text-[#89877F]">
-              Information Science &amp; Engineering student and aspiring Software Developer.
+              {footerTagline}
             </p>
           </div>
 

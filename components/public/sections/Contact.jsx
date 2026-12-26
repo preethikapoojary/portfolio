@@ -4,9 +4,11 @@ import Link from 'next/link';
 import { FiArrowRight } from 'react-icons/fi';
 import { useSettings } from '@/context/SettingsContext';
 import { buildMailtoHref, getContactEmail, getNonEmailSocialLinks } from '@/utils/socialLinks';
+import { getHomeCopy } from '@/utils/pageCopy';
 
 export default function Contact() {
-  const { profile } = useSettings();
+  const { profile, settings } = useSettings();
+  const copy = getHomeCopy(settings, 'contact');
   const socialLinks = getNonEmailSocialLinks(profile);
   const contactEmail = getContactEmail(profile);
 
@@ -17,13 +19,13 @@ export default function Contact() {
     >
       <div className="mx-auto w-full max-w-6xl px-6 sm:px-8">
         <p className="mb-4 text-xs font-medium uppercase tracking-[0.2em] text-[#89877F]">
-          Get in Touch
+          {copy.eyebrow}
         </p>
 
         <div className="grid items-end gap-10 lg:grid-cols-12">
           <div className="lg:col-span-8">
             <h2 className="font-display text-4xl font-medium leading-[1.1] tracking-tight text-[#22221F] sm:text-5xl lg:text-6xl">
-              Have an interesting idea? Let&apos;s build something meaningful.
+              {copy.title}
             </h2>
 
             {contactEmail && (

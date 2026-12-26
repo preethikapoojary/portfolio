@@ -13,11 +13,13 @@ import {
   isValidLinkedInUrl,
 } from '@/utils/validation';
 import PageHeader from '@/components/public/common/PageHeader';
+import { getPageCopy } from '@/utils/pageCopy';
 
 const turnstileSiteKey = process.env.NEXT_PUBLIC_TURNSTILE_SITE_KEY;
 
 export default function ContactPage() {
-  const { profile } = useSettings();
+  const { profile, settings } = useSettings();
+  const copy = getPageCopy(settings, 'contact');
   const socialLinks = getNonEmailSocialLinks(profile);
   const contactEmail = getContactEmail(profile);
   const [form, setForm] = useState({
@@ -94,9 +96,9 @@ export default function ContactPage() {
   return (
     <div className="mx-auto max-w-6xl px-6 pb-20 sm:px-8">
       <PageHeader
-        eyebrow="Contact"
-        title="Let's Connect"
-        description="Open to software engineering internships, collaborative projects, and technical conversations."
+        eyebrow={copy.eyebrow}
+        title={copy.title}
+        description={copy.description}
       />
 
       <div className="grid gap-14 py-14 lg:grid-cols-12 lg:gap-16">

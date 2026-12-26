@@ -9,6 +9,8 @@ import ShareMenu from '@/components/public/common/ShareMenu';
 import { getExperienceCoverMedia } from '@/utils/experience';
 import { getCroppedImageStyle } from '@/utils/croppedImage';
 import { formatCalendarDate, formatDateRange } from '@/utils/date';
+import { useSettings } from '@/context/SettingsContext';
+import { getPageCopy } from '@/utils/pageCopy';
 
 function summarizeDescription(text) {
   if (!text) return '';
@@ -19,15 +21,17 @@ function summarizeDescription(text) {
 }
 
 export default function ExperiencePage() {
+  const { settings } = useSettings();
+  const copy = getPageCopy(settings, 'experience');
   const { data: experience, loading: expLoading } = useFetch(api.getExperience, []);
   const { data: achievements, loading: achLoading } = useFetch(api.getAchievements, []);
 
   return (
     <div className="mx-auto max-w-6xl px-6 pb-20 sm:px-8">
       <PageHeader
-        eyebrow="Experience & Recognition"
-        title="My Experience"
-        description="Internships, hackathons, research presentations, and academic accomplishments."
+        eyebrow={copy.eyebrow}
+        title={copy.title}
+        description={copy.description}
       />
 
       {/* Internships / Work Experience */}

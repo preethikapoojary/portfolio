@@ -5,10 +5,12 @@ import { FiArrowRight } from 'react-icons/fi';
 import { useSettings } from '@/context/SettingsContext';
 import { useFetch } from '@/hooks/useFetch';
 import api from '@/api/endpoints';
+import { getHomeCopy } from '@/utils/pageCopy';
 
 export default function About() {
-  const { profile } = useSettings();
+  const { profile, settings } = useSettings();
   const { data: education } = useFetch(api.getEducation, []);
+  const copy = getHomeCopy(settings, 'about');
 
   if (!profile) return null;
 
@@ -22,10 +24,10 @@ export default function About() {
       <div className="mx-auto w-full max-w-6xl px-6 sm:px-8">
         <div className="mb-10 border-b border-[#DCD9D1] pb-6 text-center">
           <h2 className="font-display text-4xl font-medium tracking-tight text-[#22221F] sm:text-5xl">
-            About Me
+            {copy.title}
           </h2>
           <p className="mt-2.5 text-sm text-[#89877F] sm:text-base">
-            Background, academic journey, and technical focus.
+            {copy.subtitle}
           </p>
         </div>
 

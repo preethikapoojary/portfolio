@@ -7,8 +7,12 @@ import api from '@/api/endpoints';
 import ShareMenu from '@/components/public/common/ShareMenu';
 import { getCroppedImageStyle } from '@/utils/croppedImage';
 import { formatCalendarDate } from '@/utils/date';
+import { useSettings } from '@/context/SettingsContext';
+import { getHomeCopy } from '@/utils/pageCopy';
 
 export default function Blog() {
+  const { settings } = useSettings();
+  const copy = getHomeCopy(settings, 'blog');
   const { data: posts, loading } = useFetch(() => api.getBlogPosts(), []);
   if (loading || !posts?.length) return null;
 
@@ -28,10 +32,10 @@ export default function Blog() {
       <div className="mx-auto w-full max-w-6xl px-6 sm:px-8">
         <div className="mb-10 border-b border-[#DCD9D1] pb-6 text-center">
           <h2 className="font-display text-4xl font-medium tracking-tight text-[#22221F] sm:text-5xl">
-            My Blogs
+            {copy.title}
           </h2>
           <p className="mt-2.5 text-sm text-[#89877F] sm:text-base">
-            Technical writing, learnings, and project reflections.
+            {copy.subtitle}
           </p>
         </div>
 

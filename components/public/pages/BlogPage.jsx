@@ -6,16 +6,20 @@ import { useFetch } from '@/hooks/useFetch';
 import api from '@/api/endpoints';
 import PageHeader from '@/components/public/common/PageHeader';
 import ShareMenu from '@/components/public/common/ShareMenu';
+import { useSettings } from '@/context/SettingsContext';
+import { getPageCopy } from '@/utils/pageCopy';
 
 export default function BlogPage() {
+  const { settings } = useSettings();
+  const copy = getPageCopy(settings, 'blog');
   const { data: posts, loading } = useFetch(() => api.getBlogPosts(), []);
 
   return (
     <div className="mx-auto max-w-6xl px-6 pb-20 sm:px-8">
       <PageHeader
-        eyebrow="Writing"
-        title={!loading && posts ? `My Blogs (${posts.length})` : 'My Blogs'}
-        description="Technical notes, learnings, and project reflections."
+        eyebrow={copy.eyebrow}
+        title={!loading && posts ? `${copy.title} (${posts.length})` : copy.title}
+        description={copy.description}
       />
 
       {loading ? (

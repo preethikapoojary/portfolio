@@ -8,6 +8,8 @@ import { getExperienceCoverMedia } from '@/utils/experience';
 import { getCroppedImageStyle } from '@/utils/croppedImage';
 import { formatDateRange } from '@/utils/date';
 import ShareMenu from '@/components/public/common/ShareMenu';
+import { useSettings } from '@/context/SettingsContext';
+import { getHomeCopy } from '@/utils/pageCopy';
 
 function summarizeDescription(text) {
   if (!text) return '';
@@ -18,6 +20,8 @@ function summarizeDescription(text) {
 }
 
 export default function Experience() {
+  const { settings } = useSettings();
+  const copy = getHomeCopy(settings, 'experience');
   const { data: items, loading: expLoading } = useFetch(api.getExperience, []);
 
   if (expLoading || !items?.length) {
@@ -40,10 +44,10 @@ export default function Experience() {
       <div className="mx-auto w-full max-w-6xl px-6 sm:px-8">
         <div className="mb-10 border-b border-[#DCD9D1] pb-6 text-center">
           <h2 className="font-display text-4xl font-medium tracking-tight text-[#22221F] sm:text-5xl">
-            My Experience
+            {copy.title}
           </h2>
           <p className="mt-2.5 text-sm text-[#89877F] sm:text-base">
-            Internships, hackathons, research, and key milestones.
+            {copy.subtitle}
           </p>
         </div>
 

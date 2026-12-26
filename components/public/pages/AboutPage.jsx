@@ -7,6 +7,7 @@ import { useFetch } from '@/hooks/useFetch';
 import api from '@/api/endpoints';
 import PageHeader from '@/components/public/common/PageHeader';
 import { getCroppedImageStyle } from '@/utils/croppedImage';
+import { getPageCopy } from '@/utils/pageCopy';
 
 function formatYearRange(start, end) {
   const y = (d) => (d ? new Date(d).getFullYear() : '');
@@ -17,7 +18,8 @@ function formatYearRange(start, end) {
 }
 
 export default function AboutPage() {
-  const { profile } = useSettings();
+  const { profile, settings } = useSettings();
+  const copy = getPageCopy(settings, 'about');
   const { data: education } = useFetch(api.getEducation, []);
   const { data: skills } = useFetch(api.getSkills, []);
   const { data: codingProfiles } = useFetch(api.getCodingProfiles, []);
@@ -32,9 +34,13 @@ export default function AboutPage() {
   return (
     <div className="mx-auto max-w-6xl px-6 pb-20 sm:px-8">
       <PageHeader
-        eyebrow="About"
-        title="Background, Academics & Technical Craft"
-        description={profile?.title || 'Information Science & Engineering student and aspiring Software Developer.'}
+        eyebrow={copy.eyebrow}
+        title={copy.title}
+        description={
+          copy.description ||
+          profile?.title ||
+          'Information Science & Engineering student and aspiring Software Developer.'
+        }
       />
 
       {/* Editorial Profile Composition */}
