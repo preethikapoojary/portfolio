@@ -110,9 +110,12 @@ export default function Login() {
     <div className="admin-shell flex min-h-screen flex-col items-center justify-center bg-[#F6F4EF] px-6 text-[#22221F]">
       <div className="w-full max-w-md">
         <div className="mb-6 flex items-center justify-between">
-          <span className="font-display text-xl font-medium tracking-tight text-[#22221F]">
+          <Link
+            href="/"
+            className="font-display text-xl font-medium tracking-tight text-[#22221F] transition-colors hover:text-[#85806D]"
+          >
             Preethika Poojary
-          </span>
+          </Link>
 
           <div className="group relative">
             <button
