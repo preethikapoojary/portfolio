@@ -1,11 +1,13 @@
 'use client';
 
+import { useState } from 'react';
 import Link from 'next/link';
 import { FiArrowRight } from 'react-icons/fi';
 import { useFetch } from '@/hooks/useFetch';
 import api from '@/api/endpoints';
 import PageHeader from '@/components/public/common/PageHeader';
 import ShareMenu from '@/components/public/common/ShareMenu';
+import SortAndShareBar, { sortByCuratedOrDate } from '@/components/public/common/SortAndShareBar';
 import { getExperienceCoverMedia } from '@/utils/experience';
 import { getCroppedImageStyle } from '@/utils/croppedImage';
 import { formatCalendarDate, formatDateRange } from '@/utils/date';
@@ -25,6 +27,18 @@ export default function ExperiencePage() {
   const copy = getPageCopy(settings, 'experience');
   const { data: experience, loading: expLoading } = useFetch(api.getExperience, []);
   const { data: achievements, loading: achLoading } = useFetch(api.getAchievements, []);
+  const [sortBy, setSortBy] = useState('curated');
+
+  const sortedExperience = sortByCuratedOrDate(
+    experience,
+    sortBy,
+    (e) => e.startDate || e.createdAt
+  );
+  const sortedAchievements = sortByCuratedOrDate(
+    achievements,
+    sortBy,
+    (a) => a.date || a.createdAt
+  );
 
   return (
     <div className="mx-auto max-w-6xl px-6 pb-20 sm:px-8">
@@ -32,6 +46,14 @@ export default function ExperiencePage() {
         eyebrow={copy.eyebrow}
         title={copy.title}
         description={copy.description}
+      />
+
+      <SortAndShareBar
+        id="experience-sort"
+        sortBy={sortBy}
+        onSortChange={setSortBy}
+        sharePath="/experience"
+        shareTitle={copy.title || 'Experience'}
       />
 
       {/* Internships / Work Experience */}
@@ -44,11 +66,11 @@ export default function ExperiencePage() {
 
         {expLoading ? (
           <p className="text-sm text-[#89877F]">Loading experience…</p>
-        ) : !experience?.length ? (
+        ) : !sortedExperience.length ? (
           <p className="text-sm text-[#89877F]">No experience entries yet.</p>
         ) : (
           <div className="divide-y divide-[#DCD9D1]">
-            {experience.map((exp) => {
+            {sortedExperience.map((exp) => {
               const coverMedia = getExperienceCoverMedia(exp);
               const coverUrl = coverMedia?.url || '';
               const detailHref = `/experience/${exp.slug}`;
@@ -170,11 +192,11 @@ export default function ExperiencePage() {
 
         {achLoading ? (
           <p className="text-sm text-[#89877F]">Loading achievements…</p>
-        ) : !achievements?.length ? (
+        ) : !sortedAchievements.length ? (
           <p className="text-sm text-[#89877F]">No achievements listed yet.</p>
         ) : (
           <div className="divide-y divide-[#DCD9D1]">
-            {achievements.map((item, idx) => (
+            {sortedAchievements.map((item, idx) => (
               <div
                 key={item._id}
                 className="grid gap-3 py-7 first:pt-0 last:pb-0 md:grid-cols-12 md:items-baseline md:gap-8"

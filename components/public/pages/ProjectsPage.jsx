@@ -7,6 +7,7 @@ import { useFetch } from '@/hooks/useFetch';
 import api from '@/api/endpoints';
 import PageHeader from '@/components/public/common/PageHeader';
 import ShareMenu from '@/components/public/common/ShareMenu';
+import SortAndShareBar, { sortByCuratedOrDate } from '@/components/public/common/SortAndShareBar';
 import { getCroppedImageStyle } from '@/utils/croppedImage';
 import { useSettings } from '@/context/SettingsContext';
 import { getPageCopy } from '@/utils/pageCopy';
@@ -16,18 +17,7 @@ export default function ProjectsPage() {
   const copy = getPageCopy(settings, 'projects');
   const { data: projects, loading } = useFetch(() => api.getProjects(), []);
   const [sortBy, setSortBy] = useState('curated');
-
-  const sortedProjects = [...(projects || [])].sort((a, b) => {
-    if (sortBy === 'latest') {
-      return new Date(b.createdAt || 0).getTime() - new Date(a.createdAt || 0).getTime();
-    }
-    if (sortBy === 'oldest') {
-      return new Date(a.createdAt || 0).getTime() - new Date(b.createdAt || 0).getTime();
-    }
-    const orderDiff = (a.order ?? 0) - (b.order ?? 0);
-    if (orderDiff !== 0) return orderDiff;
-    return new Date(b.createdAt || 0).getTime() - new Date(a.createdAt || 0).getTime();
-  });
+  const sortedProjects = sortByCuratedOrDate(projects, sortBy);
 
   return (
     <div className="mx-auto max-w-6xl px-6 pb-20 sm:px-8">
@@ -37,28 +27,13 @@ export default function ProjectsPage() {
         description={copy.description}
       />
 
-      <div className="flex flex-wrap items-center justify-between gap-4 border-b border-[#DCD9D1] py-4">
-        <div className="flex items-center gap-2.5">
-          <label
-            htmlFor="projects-sort"
-            className="text-[11px] font-medium uppercase tracking-[0.16em] text-[#89877F]"
-          >
-            Sort By
-          </label>
-          <select
-            id="projects-sort"
-            value={sortBy}
-            onChange={(e) => setSortBy(e.target.value)}
-            className="border border-[#DCD9D1] bg-[#F6F4EF] px-3 py-1.5 text-xs font-medium text-[#22221F] outline-none transition-colors focus:border-[#22221F]"
-          >
-            <option value="curated">Curated Order</option>
-            <option value="latest">Latest</option>
-            <option value="oldest">Oldest</option>
-          </select>
-        </div>
-
-        <ShareMenu path="/projects" title={copy.title || 'Projects'} />
-      </div>
+      <SortAndShareBar
+        id="projects-sort"
+        sortBy={sortBy}
+        onSortChange={setSortBy}
+        sharePath="/projects"
+        shareTitle={copy.title || 'Projects'}
+      />
 
       {loading ? (
         <p className="py-12 text-sm text-[#89877F]">Loading projects…</p>
