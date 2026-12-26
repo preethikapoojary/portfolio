@@ -83,7 +83,7 @@ export default function TestimonialsPage() {
 
   const openEdit = (item) => {
     setEditing(item);
-    setEditIdInUrl(item._id);
+    setEditIdInUrl(item.slug || item._id);
   };
 
   const closeEdit = () => {

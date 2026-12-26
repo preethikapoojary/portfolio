@@ -81,7 +81,7 @@ export default function CrudModulePage({
     setEditing(row);
     setFormValues(row);
     setFormError('');
-    setEditIdInUrl(row._id);
+    setEditIdInUrl(row.slug || row._id);
     setModalOpen(true);
   };
 
