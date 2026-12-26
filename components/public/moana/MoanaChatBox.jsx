@@ -127,9 +127,6 @@ export default function MoanaChatBox({ isFullScreen = false }) {
           m.id === assistantId ? { ...m, content: answer, sources } : m
         )
       );
-      if (sources.length > 0) {
-        setExpandedSources((prev) => ({ ...prev, [assistantId]: true }));
-      }
     } catch (err) {
       setMessages((prev) =>
         prev.map((m) =>
