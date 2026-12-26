@@ -13,6 +13,26 @@ import {
   getCertificateExperienceMap,
   setCertificateExperienceSlug,
 } from "@/lib/certificateExperience";
+import { publishDueScheduledBlogs } from "@/lib/blogScheduler";
+
+function normalizeBlogScheduling(row: Record<string, any>): string | null {
+  if (row.status === "scheduled") {
+    if (!row.scheduled_at) {
+      return "Please select a scheduled publish date and time.";
+    }
+    const schedMs = new Date(row.scheduled_at).getTime();
+    if (Number.isNaN(schedMs)) {
+      return "Invalid scheduled publish date and time.";
+    }
+    if (schedMs <= Date.now()) {
+      row.status = "published";
+      row.published_at = new Date(schedMs).toISOString();
+    }
+  } else if (row.status === "published" && !row.published_at) {
+    row.published_at = new Date().toISOString();
+  }
+  return null;
+}
 import {
   handleJsonPublicList,
   handleJsonAdminList,
@@ -118,6 +138,9 @@ export async function handleAdminList(req: Request, config: CrudConfig) {
   try {
     const search = new URL(req.url).searchParams.get("search") || "";
     const supabase = getServiceSupabase();
+    if (config.table === "blog_posts") {
+      await publishDueScheduledBlogs(supabase);
+    }
     let query = supabase.from(config.table).select("*").eq("is_archived", false);
 
     if (config.fixedFilter) {
@@ -211,6 +234,11 @@ export async function handleAdminCreate(req: Request, config: CrudConfig) {
     }
 
     const supabase = getServiceSupabase();
+
+    if (config.table === "blog_posts") {
+      const schedErr = normalizeBlogScheduling(row);
+      if (schedErr) return fail(schedErr, 400);
+    }
 
     if (config.hasSlug) {
       const resolved = await resolveUniqueSlug(
@@ -311,6 +339,11 @@ export async function handleAdminUpdateById(req: Request, id: string, config: Cr
     row.updated_at = new Date().toISOString();
 
     const supabase = getServiceSupabase();
+
+    if (config.table === "blog_posts") {
+      const schedErr = normalizeBlogScheduling(row);
+      if (schedErr) return fail(schedErr, 400);
+    }
 
     if (config.hasSlug && ("slug" in row || "title" in row || "role" in row)) {
       if ("slug" in row) {

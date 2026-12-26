@@ -12,7 +12,13 @@ const fields = [
   { key: 'content', label: 'Content', type: 'richtext' },
   { key: 'coverImage', label: 'Cover Image', type: 'image' },
   { key: 'tags', label: 'Tags', type: 'tags' },
-  { key: 'status', label: 'Status', type: 'select', options: ['draft', 'published'] },
+  { key: 'status', label: 'Status', type: 'select', options: ['draft', 'scheduled', 'published'] },
+  {
+    key: 'scheduledAt',
+    label: 'Schedule Publish Date & Time',
+    type: 'datetime',
+    visibleWhen: (vals) => vals?.status === 'scheduled',
+  },
   { key: 'order', label: 'Sort Order (Blog Page)', type: 'number', min: 1 },
   { key: 'homeOrder', label: 'Home Page Order (1, 2, 3… leave empty to hide from Home priority)', type: 'number', min: 1 },
 ];
@@ -35,7 +41,11 @@ const columns = [
     render: (row) => (
       <span
         className={`rounded-full px-2 py-0.5 text-xs ${
-          row.status === 'published' ? 'bg-emerald-50 text-emerald-600' : 'bg-slate-100 text-muted'
+          row.status === 'published'
+            ? 'bg-emerald-50 text-emerald-600'
+            : row.status === 'scheduled'
+              ? 'bg-amber-50 text-amber-700'
+              : 'bg-slate-100 text-muted'
         }`}
       >
         {row.status}
@@ -49,8 +59,19 @@ const columns = [
   },
   {
     key: 'publishedAt',
-    label: 'Published',
-    render: (row) => (row.publishedAt ? formatCalendarDate(row.publishedAt) : '—'),
+    label: 'Published / Scheduled',
+    render: (row) => {
+      if (row.status === 'scheduled' && row.scheduledAt) {
+        return new Date(row.scheduledAt).toLocaleString('en-US', {
+          month: 'short',
+          day: 'numeric',
+          year: 'numeric',
+          hour: 'numeric',
+          minute: '2-digit',
+        });
+      }
+      return row.publishedAt ? formatCalendarDate(row.publishedAt) : '—';
+    },
   },
   { key: 'order', label: 'Order', render: (row) => row.order ?? 0 },
   {
@@ -79,6 +100,7 @@ export default function BlogPage() {
         coverImage: null,
         tags: [],
         status: 'draft',
+        scheduledAt: null,
         order: 1,
         homeOrder: '',
       }}

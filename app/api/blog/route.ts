@@ -1,5 +1,6 @@
 import { getServiceSupabase, ok, fail } from "@/lib/adminAuth";
 import { rowsToCamel } from "@/lib/mappers";
+import { publishDueScheduledBlogs } from "@/lib/blogScheduler";
 
 export async function GET(req: Request) {
   try {
@@ -7,6 +8,7 @@ export async function GET(req: Request) {
     const category = searchParams.get("category");
 
     const supabase = getServiceSupabase();
+    await publishDueScheduledBlogs(supabase);
     let query = supabase
       .from("blog_posts")
       .select("*")

@@ -1,5 +1,6 @@
 import { getServiceSupabase, ok, fail } from "@/lib/adminAuth";
 import { rowToCamel } from "@/lib/mappers";
+import { publishDueScheduledBlogs } from "@/lib/blogScheduler";
 
 export async function GET(
   _req: Request,
@@ -8,6 +9,7 @@ export async function GET(
   try {
     const { slug } = await context.params;
     const supabase = getServiceSupabase();
+    await publishDueScheduledBlogs(supabase);
     const { data, error } = await supabase
       .from("blog_posts")
       .select("*")

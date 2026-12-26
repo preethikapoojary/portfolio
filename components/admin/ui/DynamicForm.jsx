@@ -86,17 +86,20 @@ export default function DynamicForm({ fields, values, onChange, existingSlugs = 
 
   return (
     <div className="space-y-4">
-      {fields.map((field) => (
-        <div key={field.key}>
-          <label className="label">{field.label}</label>
-          {renderField(field, values, set)}
-          {field.key === 'slug' && slugConflict && (
-            <p className="mt-1 text-xs text-red-600">
-              This slug is already in use. Every item must have a unique slug/URL.
-            </p>
-          )}
-        </div>
-      ))}
+      {fields.map((field) => {
+        if (field.visibleWhen && !field.visibleWhen(values)) return null;
+        return (
+          <div key={field.key}>
+            <label className="label">{field.label}</label>
+            {renderField(field, values, set)}
+            {field.key === 'slug' && slugConflict && (
+              <p className="mt-1 text-xs text-red-600">
+                This slug is already in use. Every item must have a unique slug/URL.
+              </p>
+            )}
+          </div>
+        );
+      })}
     </div>
   );
 }
@@ -169,6 +172,27 @@ function renderField(field, values, set) {
           onChange={(e) => set(field.key, e.target.value)}
         />
       );
+
+    case 'datetime': {
+      const toLocalInput = (iso) => {
+        if (!iso) return '';
+        const d = new Date(iso);
+        if (Number.isNaN(d.getTime())) return '';
+        const pad = (n) => String(n).padStart(2, '0');
+        return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}T${pad(d.getHours())}:${pad(d.getMinutes())}`;
+      };
+      return (
+        <input
+          type="datetime-local"
+          className="input"
+          value={toLocalInput(value)}
+          onChange={(e) => {
+            const v = e.target.value;
+            set(field.key, v ? new Date(v).toISOString() : null);
+          }}
+        />
+      );
+    }
 
     case 'checkbox':
       return (
