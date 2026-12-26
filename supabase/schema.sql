@@ -164,6 +164,8 @@ create table if not exists public.blog_posts (
   scheduled_at timestamptz,
   category text not null default 'General',
   read_min integer not null default 5 check (read_min >= 1),
+  show_toc boolean not null default true,
+  toc_items jsonb not null default '[]'::jsonb,
   tags text[] not null default '{}',
   seo jsonb not null default '{"metaTitle": "", "metaDescription": "", "ogImage": {"url": null, "publicId": null, "alt": ""}}'::jsonb,
   published_at timestamptz,

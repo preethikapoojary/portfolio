@@ -145,6 +145,12 @@ html.dark body:not(.admin-body) .editorial-link {
   line-height: 1.8;
 }
 
+.editorial-prose h2,
+.editorial-prose h3,
+.editorial-prose h4 {
+  scroll-margin-top: 5.5rem;
+}
+
 .editorial-prose h2 {
   font-family: 'Cormorant Garamond', Georgia, serif;
   font-size: 1.85rem;

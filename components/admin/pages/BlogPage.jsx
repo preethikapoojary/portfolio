@@ -1,7 +1,81 @@
 'use client';
+import { FiPlus, FiTrash2 } from 'react-icons/fi';
 import CrudModulePage from '@/components/admin/ui/CrudModulePage';
 import { blogApi } from '@/lib/adminApi/endpoints';
 import { formatCalendarDate } from '@/utils/date';
+
+function TocItemsEditor({ value, onChange }) {
+  const items = Array.isArray(value) ? value : [];
+
+  const add = () =>
+    onChange([...items, { label: '', id: '', level: 2 }]);
+
+  const update = (idx, key, val) =>
+    onChange(items.map((item, i) => (i === idx ? { ...item, [key]: val } : item)));
+
+  const remove = (idx) =>
+    onChange(items.filter((_, i) => i !== idx));
+
+  return (
+    <div className="space-y-2.5">
+      <p className="text-xs text-muted">
+        Leave empty to auto-generate the Table of Contents from your article&apos;s H2/H3 headings.
+      </p>
+      {items.map((item, idx) => (
+        <div key={idx} className="flex flex-wrap items-center gap-2 border border-[#DCD9D1] bg-[#E9E5DC]/20 p-2.5">
+          <select
+            className="input w-24 shrink-0"
+            value={item.level || 2}
+            onChange={(e) => update(idx, 'level', Number(e.target.value))}
+          >
+            <option value={2}>H2</option>
+            <option value={3}>H3</option>
+          </select>
+          <input
+            type="text"
+            className="input min-w-[180px] flex-1"
+            placeholder="Heading label (e.g. 1. Overview)"
+            value={item.label || ''}
+            onChange={(e) => update(idx, 'label', e.target.value)}
+          />
+          <input
+            type="text"
+            className="input w-40 shrink-0"
+            placeholder="Custom #id (optional)"
+            value={item.id || ''}
+            onChange={(e) => update(idx, 'id', e.target.value)}
+          />
+          <button
+            type="button"
+            onClick={() => remove(idx)}
+            className="rounded border border-red-200 p-2 text-red-500 hover:bg-red-50"
+            aria-label="Remove TOC item"
+          >
+            <FiTrash2 size={13} />
+          </button>
+        </div>
+      ))}
+      <div className="flex flex-wrap gap-2">
+        <button
+          type="button"
+          onClick={add}
+          className="btn-secondary inline-flex items-center gap-1.5 text-xs"
+        >
+          <FiPlus size={13} /> Add Manual TOC Item
+        </button>
+        {items.length > 0 && (
+          <button
+            type="button"
+            onClick={() => onChange([])}
+            className="border border-[#DCD9D1] px-3 py-1.5 text-xs text-muted hover:border-[#22221F] hover:text-ink"
+          >
+            Clear (Use Auto Headings)
+          </button>
+        )}
+      </div>
+    </div>
+  );
+}
 
 const fields = [
   { key: 'coverImage', label: 'Cover Image', type: 'image' },
@@ -11,6 +85,14 @@ const fields = [
   { key: 'readMin', label: 'Read Time (minutes)', type: 'number', min: 1 },
   { key: 'excerpt', label: 'Excerpt', type: 'textarea', rows: 2 },
   { key: 'content', label: 'Content', type: 'richtext' },
+  { key: 'showToc', label: 'Show Table of Contents on Blog Page', type: 'checkbox' },
+  {
+    key: 'tocItems',
+    label: 'Manual Table of Contents (Optional)',
+    type: 'custom',
+    visibleWhen: (vals) => vals?.showToc !== false,
+    render: (value, onChange) => <TocItemsEditor value={value} onChange={onChange} />,
+  },
   { key: 'tags', label: 'Tags', type: 'tags' },
   { key: 'status', label: 'Status', type: 'select', options: ['draft', 'scheduled', 'published'] },
   {
@@ -95,6 +177,8 @@ export default function BlogPage() {
         slug: '',
         category: 'General',
         readMin: 5,
+        showToc: true,
+        tocItems: [],
         excerpt: '',
         content: '',
         coverImage: null,
