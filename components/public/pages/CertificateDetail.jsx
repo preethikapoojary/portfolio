@@ -5,6 +5,7 @@ import Link from 'next/link';
 import { FiArrowLeft, FiArrowRight, FiDownload, FiExternalLink } from 'react-icons/fi';
 import { useFetch } from '@/hooks/useFetch';
 import api from '@/api/endpoints';
+import { isExternalHref, resolveExperienceHref } from '@/utils/experience';
 import ShareMenu from '@/components/public/common/ShareMenu';
 import Lightbox from '@/components/public/common/Lightbox';
 import { downloadCertificatePdf } from '@/utils/downloadCertificatePdf';
@@ -109,11 +110,22 @@ export default function CertificateDetail({ slug }) {
         </div>
       )}
 
-      {cert.experienceSlug && (
+      {resolveExperienceHref(cert.experienceSlug) && (
         <div className="mt-6 flex justify-center">
-          <Link href={`/experience/${cert.experienceSlug}`} className="editorial-link text-sm">
-            View Experience <FiArrowRight size={14} />
-          </Link>
+          {isExternalHref(resolveExperienceHref(cert.experienceSlug)) ? (
+            <a
+              href={resolveExperienceHref(cert.experienceSlug)}
+              target="_blank"
+              rel="noreferrer"
+              className="editorial-link text-sm"
+            >
+              View Experience <FiExternalLink size={13} />
+            </a>
+          ) : (
+            <Link href={resolveExperienceHref(cert.experienceSlug)} className="editorial-link text-sm">
+              View Experience <FiArrowRight size={14} />
+            </Link>
+          )}
         </div>
       )}
 

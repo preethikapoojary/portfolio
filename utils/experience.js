@@ -10,3 +10,14 @@ export function getExperienceCoverMedia(exp) {
 export function getExperienceCoverUrl(exp) {
   return getExperienceCoverMedia(exp)?.url || '';
 }
+
+export function resolveExperienceHref(experienceSlug) {
+  const val = String(experienceSlug || '').trim();
+  if (!val) return null;
+  if (/^https?:\/\//i.test(val) || val.startsWith('/')) return val;
+  return `/experience/${val}`;
+}
+
+export function isExternalHref(href) {
+  return /^https?:\/\//i.test(String(href || '').trim());
+}

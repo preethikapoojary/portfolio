@@ -4,6 +4,7 @@ import Link from 'next/link';
 import { FiArrowRight, FiCamera, FiExternalLink } from 'react-icons/fi';
 import { useFetch } from '@/hooks/useFetch';
 import api from '@/api/endpoints';
+import { isExternalHref, resolveExperienceHref } from '@/utils/experience';
 import ShareMenu from '@/components/public/common/ShareMenu';
 import { downloadCertificatePdf } from '@/utils/downloadCertificatePdf';
 import { useSettings } from '@/context/SettingsContext';
@@ -104,14 +105,24 @@ export default function Certificates() {
                   </Link>
 
                   <div className="flex flex-wrap items-center gap-3">
-                    {cert.experienceSlug && (
-                      <Link
-                        href={`/experience/${cert.experienceSlug}`}
-                        className="editorial-link text-xs"
-                      >
-                        View Experience <FiArrowRight size={13} />
-                      </Link>
-                    )}
+                    {resolveExperienceHref(cert.experienceSlug) &&
+                      (isExternalHref(resolveExperienceHref(cert.experienceSlug)) ? (
+                        <a
+                          href={resolveExperienceHref(cert.experienceSlug)}
+                          target="_blank"
+                          rel="noreferrer"
+                          className="editorial-link text-xs"
+                        >
+                          View Experience <FiExternalLink size={12} />
+                        </a>
+                      ) : (
+                        <Link
+                          href={resolveExperienceHref(cert.experienceSlug)}
+                          className="editorial-link text-xs"
+                        >
+                          View Experience <FiArrowRight size={13} />
+                        </Link>
+                      ))}
                     {cert.credentialUrl && (
                       <a
                         href={cert.credentialUrl}

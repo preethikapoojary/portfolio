@@ -11,6 +11,7 @@ import axiosClient from '@/lib/adminApi/axiosClient';
 
 function ExperienceLinkSelect({ value, onChange }) {
   const [experiences, setExperiences] = useState([]);
+  const [customMode, setCustomMode] = useState(false);
 
   useEffect(() => {
     let active = true;
@@ -27,24 +28,51 @@ function ExperienceLinkSelect({ value, onChange }) {
     };
   }, []);
 
+  const matchesExisting =
+    Boolean(value) &&
+    experiences.some((exp) => (exp.slug || exp._id) === value);
+  const isCustom = customMode || (Boolean(value) && !matchesExisting);
+
   return (
-    <select
-      className="input w-full min-w-0 max-w-full truncate"
-      value={value || ''}
-      onChange={(e) => onChange(e.target.value)}
-    >
-      <option value="">None (no linked experience)</option>
-      {experiences.map((exp) => {
-        const expSlug = exp.slug || exp._id;
-        const fullLabel = `${exp.role}${exp.company ? ` — ${exp.company}` : ''}`;
-        const shortLabel = fullLabel.length > 58 ? `${fullLabel.slice(0, 55)}…` : fullLabel;
-        return (
-          <option key={exp._id || expSlug} value={expSlug} title={fullLabel}>
-            {shortLabel}
-          </option>
-        );
-      })}
-    </select>
+    <div className="space-y-2">
+      <select
+        className="input w-full min-w-0 max-w-full truncate"
+        value={isCustom ? '__custom__' : value || ''}
+        onChange={(e) => {
+          const next = e.target.value;
+          if (next === '__custom__') {
+            setCustomMode(true);
+            if (matchesExisting) onChange('');
+          } else {
+            setCustomMode(false);
+            onChange(next);
+          }
+        }}
+      >
+        <option value="">None (no linked experience)</option>
+        {experiences.map((exp) => {
+          const expSlug = exp.slug || exp._id;
+          const fullLabel = `${exp.role}${exp.company ? ` — ${exp.company}` : ''}`;
+          const shortLabel = fullLabel.length > 58 ? `${fullLabel.slice(0, 55)}…` : fullLabel;
+          return (
+            <option key={exp._id || expSlug} value={expSlug} title={fullLabel}>
+              {shortLabel}
+            </option>
+          );
+        })}
+        <option value="__custom__">+ Custom URL…</option>
+      </select>
+
+      {isCustom && (
+        <input
+          type="text"
+          className="input"
+          placeholder="/experience/slug or https://..."
+          value={value || ''}
+          onChange={(e) => onChange(e.target.value)}
+        />
+      )}
+    </div>
   );
 }
 
