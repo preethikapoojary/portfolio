@@ -10,6 +10,51 @@ import { getCroppedImageStyle } from '@/utils/croppedImage';
  * Image field with live preview, manual path/URL input, Clear, /public/assets
  * picker modal, interactive non-destructive crop & preview, and direct upload.
  */
+async function compressImageIfNeeded(file) {
+  if (!file || !file.type?.startsWith('image/') || file.type === 'image/svg+xml') {
+    return file;
+  }
+  if (file.size <= 3 * 1024 * 1024) return file;
+
+  return new Promise((resolve) => {
+    const img = new Image();
+    const url = URL.createObjectURL(file);
+    img.onload = () => {
+      URL.revokeObjectURL(url);
+      const maxDim = 2200;
+      const scale = Math.min(1, maxDim / Math.max(img.width, img.height));
+      const w = Math.max(1, Math.round(img.width * scale));
+      const h = Math.max(1, Math.round(img.height * scale));
+      const canvas = document.createElement('canvas');
+      canvas.width = w;
+      canvas.height = h;
+      const ctx = canvas.getContext('2d');
+      if (!ctx) {
+        resolve(file);
+        return;
+      }
+      ctx.drawImage(img, 0, 0, w, h);
+      canvas.toBlob(
+        (blob) => {
+          if (!blob || blob.size >= file.size) {
+            resolve(file);
+            return;
+          }
+          const baseName = file.name.replace(/\.[^.]+$/, '') || 'image';
+          resolve(new File([blob], `${baseName}.webp`, { type: 'image/webp' }));
+        },
+        'image/webp',
+        0.88
+      );
+    };
+    img.onerror = () => {
+      URL.revokeObjectURL(url);
+      resolve(file);
+    };
+    img.src = url;
+  });
+}
+
 export default function ImageUploader({ value, onChange, folder = 'portfolio/images', isAvatar = false }) {
   const [uploading, setUploading] = useState(false);
   const [pickerOpen, setPickerOpen] = useState(false);
@@ -22,15 +67,21 @@ export default function ImageUploader({ value, onChange, folder = 'portfolio/ima
     setUploading(true);
     setError('');
     try {
+      const prepared = await compressImageIfNeeded(file);
       const formData = new FormData();
-      formData.append('file', file);
+      formData.append('file', prepared);
       formData.append('folder', folder);
       const res = await axiosClient.post('/admin/upload/image', formData, {
         headers: { 'Content-Type': 'multipart/form-data' },
       });
       onChange({ ...res.data.data, alt: value?.alt || '', ...(crop ? { crop } : {}) });
-    } catch {
-      setError('Upload failed. Please try again.');
+    } catch (err) {
+      const msg =
+        err?.response?.data?.message ||
+        (err?.response?.status === 413
+          ? 'Image exceeds the 4.5 MB upload limit. Please try a smaller file.'
+          : err?.message || 'Upload failed. Please try again.');
+      setError(msg);
     } finally {
       setUploading(false);
     }
