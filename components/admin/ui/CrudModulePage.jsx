@@ -6,6 +6,7 @@ import ReorderableList from './ReorderableList';
 import SearchBar from './SearchBar';
 import DynamicForm from './DynamicForm';
 import AdminDrawer from './AdminDrawer';
+import { getEditIdFromUrl, setEditIdInUrl } from '@/utils/adminEditUrl';
 
 /**
  * The single generic page every content module (Education, Skills, Projects,
@@ -36,19 +37,45 @@ export default function CrudModulePage({
 
   const load = async (page = 1) => {
     const res = await api.list({ page, search: search || undefined });
-    setRows(res.data);
+    const nextRows = res.data || [];
+    setRows(nextRows);
     setMeta(res.meta || { page: 1, totalPages: 1 });
+    return nextRows;
   };
 
   useEffect(() => {
-    load(1);
+    load(1).then(async (loadedRows) => {
+      const editId = getEditIdFromUrl();
+      if (!editId) return;
+      let target = loadedRows.find((r) => String(r._id) === String(editId) || String(r.slug) === String(editId));
+      if (!target && typeof api.get === 'function') {
+        try {
+          const single = await api.get(editId);
+          target = single?.data || null;
+        } catch {
+          target = null;
+        }
+      }
+      if (target) {
+        setEditing(target);
+        setFormValues(target);
+        setFormError('');
+        setModalOpen(true);
+      }
+    });
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [search]);
+
+  const closeModal = () => {
+    setModalOpen(false);
+    setEditIdInUrl(null);
+  };
 
   const openCreate = () => {
     setEditing(null);
     setFormValues(emptyValues);
     setFormError('');
+    setEditIdInUrl(null);
     setModalOpen(true);
   };
 
@@ -56,6 +83,7 @@ export default function CrudModulePage({
     setEditing(row);
     setFormValues(row);
     setFormError('');
+    setEditIdInUrl(row._id);
     setModalOpen(true);
   };
 
@@ -66,7 +94,7 @@ export default function CrudModulePage({
     try {
       if (editing) await api.update(editing._id, formValues);
       else await api.create(formValues);
-      setModalOpen(false);
+      closeModal();
       await load(meta.page);
     } catch (err) {
       setFormError(err?.response?.data?.message || 'Failed to save changes.');
@@ -135,7 +163,7 @@ export default function CrudModulePage({
         <AdminDrawer
           isOpen={modalOpen}
           title={editing ? `Edit ${title}` : `Add ${title}`}
-          onClose={() => setModalOpen(false)}
+          onClose={closeModal}
           maxWidth={wideForm ? '760px' : '560px'}
         >
           <form onSubmit={submit}>
@@ -154,7 +182,7 @@ export default function CrudModulePage({
                 .filter(Boolean)}
             />
             <div className="mt-6 flex justify-end gap-3 border-t border-[#DCD9D1] pt-4">
-              <button type="button" onClick={() => setModalOpen(false)} className="btn-secondary">
+              <button type="button" onClick={closeModal} className="btn-secondary">
                 Cancel
               </button>
               <button type="submit" disabled={saving} className="btn-primary">

@@ -16,6 +16,7 @@ import SearchBar from '@/components/admin/ui/SearchBar';
 import AdminDrawer from '@/components/admin/ui/AdminDrawer';
 import AssetPickerModal from '@/components/admin/ui/AssetPickerModal';
 import Modal from '@/components/admin/ui/Modal';
+import { getEditIdFromUrl, setEditIdInUrl } from '@/utils/adminEditUrl';
 
 function MarkdownPreview({ content }) {
   if (!content?.trim()) {
@@ -135,14 +136,22 @@ export default function NotesPage() {
     if (!silent) setLoading(true);
     try {
       const res = await notesApi.list();
-      setNotes(res.data || []);
+      const list = res.data || [];
+      setNotes(list);
+      return list;
     } finally {
       if (!silent) setLoading(false);
     }
   };
 
   useEffect(() => {
-    fetchNotes();
+    fetchNotes().then((list) => {
+      const editId = getEditIdFromUrl();
+      if (!editId || !Array.isArray(list)) return;
+      const target = list.find((n) => String(n._id) === String(editId));
+      if (target) openEdit(target);
+    });
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
   useEffect(() => {
@@ -174,8 +183,14 @@ export default function NotesPage() {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [title, notebook, content, tags, status, saveStatus, editingId, previewMode]);
 
+  const closeNoteModal = () => {
+    setModalOpen(false);
+    setEditIdInUrl(null);
+  };
+
   const openNew = () => {
     setEditingId(null);
+    setEditIdInUrl(null);
     setTitle('');
     setNotebook(activeNotebook || 'Personal Notes');
     setContent('');
@@ -188,6 +203,7 @@ export default function NotesPage() {
 
   const openEdit = (note) => {
     setEditingId(note._id);
+    setEditIdInUrl(note._id);
     setTitle(note.title || '');
     setNotebook(note.notebook || 'Personal Notes');
     setContent(note.content || '');
@@ -214,7 +230,7 @@ export default function NotesPage() {
       } else {
         await notesApi.create(payload);
       }
-      setModalOpen(false);
+      closeNoteModal();
       fetchNotes(true);
     } finally {
       setSaving(false);
@@ -447,7 +463,7 @@ export default function NotesPage() {
         <AdminDrawer
           maxWidth="920px"
           isOpen={modalOpen}
-          onClose={() => setModalOpen(false)}
+          onClose={closeNoteModal}
           title={editingId ? (previewMode ? title || 'Untitled Note' : 'Edit Note') : 'New Note'}
         >
           <div className="space-y-4">
@@ -588,7 +604,7 @@ export default function NotesPage() {
                 <div className="flex justify-end gap-2 pt-2">
                   <button
                     type="button"
-                    onClick={() => setModalOpen(false)}
+                    onClick={closeNoteModal}
                     className="btn-secondary"
                   >
                     Close

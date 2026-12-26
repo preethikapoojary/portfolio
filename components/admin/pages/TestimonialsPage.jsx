@@ -5,6 +5,7 @@ import { testimonialsApi } from '@/lib/adminApi/endpoints';
 import AdminDrawer from '@/components/admin/ui/AdminDrawer';
 import DynamicForm from '@/components/admin/ui/DynamicForm';
 import IconTooltip from '@/components/admin/ui/IconTooltip';
+import { getEditIdFromUrl, setEditIdInUrl } from '@/utils/adminEditUrl';
 
 const STATUS_STYLES = {
   pending: 'bg-amber-50 text-amber-600',
@@ -42,8 +43,26 @@ export default function TestimonialsPage() {
     const params = filter === 'all' ? {} : { status: filter };
     testimonialsApi
       .list(params)
-      .then((res) => setItems(res.data))
+      .then((res) => {
+        const list = res.data || [];
+        setItems(list);
+        const editId = getEditIdFromUrl();
+        if (editId) {
+          const target = list.find((t) => String(t._id) === String(editId) || String(t.slug) === String(editId));
+          if (target) setEditing(target);
+        }
+      })
       .finally(() => setLoading(false));
+  };
+
+  const openEdit = (item) => {
+    setEditing(item);
+    setEditIdInUrl(item._id);
+  };
+
+  const closeEdit = () => {
+    setEditing(null);
+    setEditIdInUrl(null);
   };
 
   useEffect(() => { load(); }, [filter]);
@@ -66,7 +85,7 @@ export default function TestimonialsPage() {
     setSaving(true);
     try {
       await testimonialsApi.update(editing._id, editing);
-      setEditing(null);
+      closeEdit();
       load();
     } finally {
       setSaving(false);
@@ -244,7 +263,7 @@ export default function TestimonialsPage() {
                         </button>
                       </IconTooltip>
                       <IconTooltip label="Edit">
-                        <button onClick={() => setEditing(t)} className="rounded p-1.5 text-muted hover:bg-slate-100" aria-label="Edit">
+                        <button onClick={() => openEdit(t)} className="rounded p-1.5 text-muted hover:bg-slate-100" aria-label="Edit">
                           <FiEdit2 />
                         </button>
                       </IconTooltip>
@@ -265,7 +284,7 @@ export default function TestimonialsPage() {
       </div>
 
       {editing && (
-        <AdminDrawer isOpen={!!editing} title="Edit Testimonial" onClose={() => setEditing(null)} maxWidth="640px">
+        <AdminDrawer isOpen={!!editing} title="Edit Testimonial" onClose={closeEdit} maxWidth="640px">
           <form onSubmit={submitEdit}>
             <DynamicForm
               fields={editFields}
@@ -277,7 +296,7 @@ export default function TestimonialsPage() {
                 .filter(Boolean)}
             />
             <div className="mt-6 flex justify-end gap-3 border-t border-[#DCD9D1] pt-4">
-              <button type="button" onClick={() => setEditing(null)} className="btn-secondary">
+              <button type="button" onClick={closeEdit} className="btn-secondary">
                 Cancel
               </button>
               <button type="submit" disabled={saving} className="btn-primary">

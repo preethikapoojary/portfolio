@@ -197,7 +197,7 @@ export default function TestimonialsPage() {
           <div className="mt-2.5 flex flex-wrap items-center gap-3">
             <label className="inline-flex cursor-pointer items-center gap-2 border border-[#DCD9D1] bg-[#E9E5DC]/40 px-3.5 py-1.5 text-xs font-medium text-[#22221F] transition-colors hover:border-[#22221F]">
               <FiUpload size={12} />
-              <span>{uploadingAvatar ? 'Uploading…' : 'Upload Custom Photo'}</span>
+              <span>{uploadingAvatar ? 'Uploading…' : form.avatar?.url ? 'Replace / Change Photo' : 'Upload Custom Photo'}</span>
               <input
                 type="file"
                 accept="image/*"

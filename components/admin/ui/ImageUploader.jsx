@@ -1,6 +1,6 @@
 'use client';
 import { useState } from 'react';
-import { FiCrop, FiFolder, FiTrash2, FiUpload } from 'react-icons/fi';
+import { FiCrop, FiFolder, FiRefreshCw, FiTrash2, FiUpload } from 'react-icons/fi';
 import axiosClient from '@/lib/adminApi/axiosClient';
 import AssetPickerModal from './AssetPickerModal';
 import ImageCropModal from '@/components/common/ImageCropModal';
@@ -114,8 +114,8 @@ export default function ImageUploader({ value, onChange, folder = 'portfolio/ima
 
       <div className="flex flex-wrap items-center gap-3">
         <label className="btn-secondary inline-flex cursor-pointer items-center gap-1.5 text-xs">
-          <FiUpload size={13} />
-          {uploading ? 'Uploading…' : 'Upload Image'}
+          {currentUrl ? <FiRefreshCw size={13} /> : <FiUpload size={13} />}
+          {uploading ? 'Uploading…' : currentUrl ? 'Replace / Change Image' : 'Upload Image'}
           <input
             type="file"
             accept="image/*"

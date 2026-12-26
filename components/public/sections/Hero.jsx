@@ -53,8 +53,12 @@ export default function Hero() {
   const headline =
     hero.headline || (profile?.name ? `Hi, I'm ${profile.name}.` : "Hi, I'm Preethika.");
   const intro =
+    hero.subheadline ||
     profile?.title ||
     'Information Science & Engineering Student | Aspiring Software Engineer | AI/ML & Full-Stack Enthusiast';
+  const heroMedia = hero.photo?.url ? hero.photo : profile?.profilePhoto;
+  const showResumeButton = hero.showResumeButton !== false;
+  const resumeText = hero.resumeText || 'Download Resume';
 
   return (
     <section className="mx-auto flex min-h-[calc(100vh-4rem)] max-w-6xl items-center px-6 py-12 sm:px-8">
@@ -77,15 +81,17 @@ export default function Hero() {
               <FiArrowRight size={15} />
             </a>
 
-            <a
-              href={api.downloadResumeUrl()}
-              target="_blank"
-              rel="noreferrer"
-              className="inline-flex items-center gap-2.5 border border-[#DCD9D1] bg-transparent px-7 py-3.5 text-xs font-medium uppercase tracking-[0.14em] text-[#22221F] transition-colors hover:border-[#22221F] hover:bg-[#E9E5DC]/50"
-            >
-              <FiDownload size={15} />
-              Download Resume
-            </a>
+            {showResumeButton && (
+              <a
+                href={api.downloadResumeUrl()}
+                target="_blank"
+                rel="noreferrer"
+                className="inline-flex items-center gap-2.5 border border-[#DCD9D1] bg-transparent px-7 py-3.5 text-xs font-medium uppercase tracking-[0.14em] text-[#22221F] transition-colors hover:border-[#22221F] hover:bg-[#E9E5DC]/50"
+              >
+                <FiDownload size={15} />
+                {resumeText}
+              </a>
+            )}
           </div>
 
           {socialLinks.length > 0 && (
@@ -105,14 +111,14 @@ export default function Hero() {
           )}
         </div>
 
-        {profile?.profilePhoto?.url && (
+        {heroMedia?.url && (
           <div className="lg:col-span-5">
             <div className="mx-auto max-w-md border border-[#DCD9D1] bg-[#E9E5DC]/40 p-3 lg:ml-auto lg:mr-0">
               <div className="aspect-[4/5] w-full overflow-hidden">
                 <img
-                  src={profile.profilePhoto.url}
-                  alt={profile.name || 'Preethika Poojary'}
-                  style={getCroppedImageStyle(profile.profilePhoto)}
+                  src={heroMedia.url}
+                  alt={heroMedia.alt || profile?.name || 'Preethika Poojary'}
+                  style={getCroppedImageStyle(heroMedia)}
                   className="h-full w-full object-cover object-top"
                 />
               </div>
