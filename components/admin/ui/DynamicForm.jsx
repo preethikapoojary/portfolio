@@ -316,7 +316,7 @@ function renderField(field, values, set) {
     }
 
     case 'custom':
-      return field.render(value, (v) => set(field.key, v));
+      return field.render(value, (v) => set(field.key, v), values);
 
     default:
       return (

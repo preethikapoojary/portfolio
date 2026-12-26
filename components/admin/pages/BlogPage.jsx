@@ -1,11 +1,14 @@
 'use client';
-import { FiPlus, FiTrash2 } from 'react-icons/fi';
+import { FiArrowDown, FiArrowUp, FiEdit2, FiList, FiPlus, FiRefreshCw, FiTrash2 } from 'react-icons/fi';
 import CrudModulePage from '@/components/admin/ui/CrudModulePage';
 import { blogApi } from '@/lib/adminApi/endpoints';
 import { formatCalendarDate } from '@/utils/date';
+import { buildContentAndToc } from '@/utils/blogToc';
 
-function TocItemsEditor({ value, onChange }) {
+function TocItemsEditor({ value, onChange, content }) {
   const items = Array.isArray(value) ? value : [];
+  const { autoToc } = buildContentAndToc(content || '');
+  const isManual = items.length > 0;
 
   const add = () =>
     onChange([...items, { label: '', id: '', level: 2 }]);
@@ -16,63 +19,159 @@ function TocItemsEditor({ value, onChange }) {
   const remove = (idx) =>
     onChange(items.filter((_, i) => i !== idx));
 
+  const move = (idx, dir) => {
+    const target = idx + dir;
+    if (target < 0 || target >= items.length) return;
+    const next = [...items];
+    const [moved] = next.splice(idx, 1);
+    next.splice(target, 0, moved);
+    onChange(next);
+  };
+
   return (
-    <div className="space-y-2.5">
-      <p className="text-xs text-muted">
-        Leave empty to auto-generate the Table of Contents from your article&apos;s H2/H3 headings.
-      </p>
-      {items.map((item, idx) => (
-        <div key={idx} className="flex flex-wrap items-center gap-2 border border-[#DCD9D1] bg-[#E9E5DC]/20 p-2.5">
-          <select
-            className="input w-24 shrink-0"
-            value={item.level || 2}
-            onChange={(e) => update(idx, 'level', Number(e.target.value))}
-          >
-            <option value={2}>H2</option>
-            <option value={3}>H3</option>
-          </select>
-          <input
-            type="text"
-            className="input min-w-[180px] flex-1"
-            placeholder="Heading label (e.g. 1. Overview)"
-            value={item.label || ''}
-            onChange={(e) => update(idx, 'label', e.target.value)}
-          />
-          <input
-            type="text"
-            className="input w-40 shrink-0"
-            placeholder="Custom #id (optional)"
-            value={item.id || ''}
-            onChange={(e) => update(idx, 'id', e.target.value)}
-          />
+    <div className="space-y-3 border border-[#DCD9D1] bg-[#E9E5DC]/20 p-3.5">
+      {!isManual ? (
+        <>
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <span className="inline-flex items-center gap-1.5 text-xs font-medium text-[#22221F]">
+              <FiList size={13} />
+              Auto-Generated TOC ({autoToc.length} headings found)
+            </span>
+            <div className="flex flex-wrap gap-2">
+              {autoToc.length > 0 && (
+                <button
+                  type="button"
+                  onClick={() => onChange(autoToc)}
+                  className="btn-secondary inline-flex items-center gap-1.5 text-xs"
+                >
+                  <FiEdit2 size={12} /> Edit Auto TOC
+                </button>
+              )}
+              <button
+                type="button"
+                onClick={add}
+                className="btn-secondary inline-flex items-center gap-1.5 text-xs"
+              >
+                <FiPlus size={12} /> Add Manual Item
+              </button>
+            </div>
+          </div>
+
+          {autoToc.length === 0 ? (
+            <p className="text-xs text-muted">
+              No H2/H3 headings detected in Content yet. Add headings in the editor above or add manual items.
+            </p>
+          ) : (
+            <ol className="space-y-1.5 border-t border-[#DCD9D1] pt-2.5 text-xs text-[#22221F]">
+              {autoToc.map((entry, idx) => (
+                <li
+                  key={`${entry.id}-${idx}`}
+                  className={`flex items-center justify-between gap-2 ${
+                    entry.level === 3 ? 'pl-4 text-muted' : 'font-medium'
+                  }`}
+                >
+                  <span>
+                    <span className="mr-1.5 font-mono text-[10px] uppercase text-muted">
+                      H{entry.level}
+                    </span>
+                    {entry.label}
+                  </span>
+                  <span className="font-mono text-[10px] text-muted">#{entry.id}</span>
+                </li>
+              ))}
+            </ol>
+          )}
+        </>
+      ) : (
+        <>
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <span className="text-xs font-medium text-[#22221F]">
+              Custom / Saved TOC ({items.length} items — saved to database on Save)
+            </span>
+            <div className="flex flex-wrap gap-2">
+              {autoToc.length > 0 && (
+                <button
+                  type="button"
+                  onClick={() => onChange(autoToc)}
+                  className="btn-secondary inline-flex items-center gap-1.5 text-xs"
+                >
+                  <FiRefreshCw size={12} /> Re-sync from Headings
+                </button>
+              )}
+              <button
+                type="button"
+                onClick={() => onChange([])}
+                className="border border-[#DCD9D1] px-2.5 py-1 text-xs text-muted hover:border-[#22221F] hover:text-ink"
+              >
+                Use Auto Only
+              </button>
+            </div>
+          </div>
+
+          <div className="space-y-2">
+            {items.map((item, idx) => (
+              <div key={idx} className="flex flex-wrap items-center gap-2 border border-[#DCD9D1] bg-[#F6F4EF] p-2">
+                <select
+                  className="input w-20 shrink-0"
+                  value={item.level || 2}
+                  onChange={(e) => update(idx, 'level', Number(e.target.value))}
+                >
+                  <option value={2}>H2</option>
+                  <option value={3}>H3</option>
+                </select>
+                <input
+                  type="text"
+                  className="input min-w-[160px] flex-1"
+                  placeholder="Heading label"
+                  value={item.label || ''}
+                  onChange={(e) => update(idx, 'label', e.target.value)}
+                />
+                <input
+                  type="text"
+                  className="input w-36 shrink-0 font-mono text-xs"
+                  placeholder="Anchor #id"
+                  value={item.id || ''}
+                  onChange={(e) => update(idx, 'id', e.target.value)}
+                />
+                <button
+                  type="button"
+                  disabled={idx === 0}
+                  onClick={() => move(idx, -1)}
+                  className="rounded border border-[#DCD9D1] p-1.5 text-muted hover:border-[#22221F] disabled:opacity-30"
+                  aria-label="Move TOC item up"
+                >
+                  <FiArrowUp size={12} />
+                </button>
+                <button
+                  type="button"
+                  disabled={idx === items.length - 1}
+                  onClick={() => move(idx, 1)}
+                  className="rounded border border-[#DCD9D1] p-1.5 text-muted hover:border-[#22221F] disabled:opacity-30"
+                  aria-label="Move TOC item down"
+                >
+                  <FiArrowDown size={12} />
+                </button>
+                <button
+                  type="button"
+                  onClick={() => remove(idx)}
+                  className="rounded border border-red-200 p-1.5 text-red-500 hover:bg-red-50"
+                  aria-label="Remove TOC item"
+                >
+                  <FiTrash2 size={12} />
+                </button>
+              </div>
+            ))}
+          </div>
+
           <button
             type="button"
-            onClick={() => remove(idx)}
-            className="rounded border border-red-200 p-2 text-red-500 hover:bg-red-50"
-            aria-label="Remove TOC item"
+            onClick={add}
+            className="btn-secondary inline-flex items-center gap-1.5 text-xs"
           >
-            <FiTrash2 size={13} />
+            <FiPlus size={12} /> Add TOC Item
           </button>
-        </div>
-      ))}
-      <div className="flex flex-wrap gap-2">
-        <button
-          type="button"
-          onClick={add}
-          className="btn-secondary inline-flex items-center gap-1.5 text-xs"
-        >
-          <FiPlus size={13} /> Add Manual TOC Item
-        </button>
-        {items.length > 0 && (
-          <button
-            type="button"
-            onClick={() => onChange([])}
-            className="border border-[#DCD9D1] px-3 py-1.5 text-xs text-muted hover:border-[#22221F] hover:text-ink"
-          >
-            Clear (Use Auto Headings)
-          </button>
-        )}
-      </div>
+        </>
+      )}
     </div>
   );
 }
@@ -88,10 +187,12 @@ const fields = [
   { key: 'showToc', label: 'Show Table of Contents on Blog Page', type: 'checkbox' },
   {
     key: 'tocItems',
-    label: 'Manual Table of Contents (Optional)',
+    label: 'Table of Contents (Auto-Generated / Editable)',
     type: 'custom',
     visibleWhen: (vals) => vals?.showToc !== false,
-    render: (value, onChange) => <TocItemsEditor value={value} onChange={onChange} />,
+    render: (value, onChange, allValues) => (
+      <TocItemsEditor value={value} onChange={onChange} content={allValues?.content} />
+    ),
   },
   { key: 'tags', label: 'Tags', type: 'tags' },
   { key: 'status', label: 'Status', type: 'select', options: ['draft', 'scheduled', 'published'] },

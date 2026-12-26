@@ -15,6 +15,7 @@ import {
   setCertificateExperienceSlug,
 } from "@/lib/certificateExperience";
 import { publishDueScheduledBlogs } from "@/lib/blogScheduler";
+import { buildContentAndToc } from "@/utils/blogToc";
 
 function normalizeBlogScheduling(row: Record<string, any>): string | null {
   if (row.status === "scheduled") {
@@ -31,6 +32,17 @@ function normalizeBlogScheduling(row: Record<string, any>): string | null {
     }
   } else if (row.status === "published" && !row.published_at) {
     row.published_at = new Date().toISOString();
+  }
+  if (
+    row.show_toc !== false &&
+    typeof row.content === "string" &&
+    row.content.trim() &&
+    (!Array.isArray(row.toc_items) || row.toc_items.length === 0)
+  ) {
+    const { autoToc } = buildContentAndToc(row.content);
+    if (autoToc.length > 0) {
+      row.toc_items = autoToc;
+    }
   }
   return null;
 }
