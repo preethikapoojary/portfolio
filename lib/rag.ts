@@ -20,7 +20,10 @@ function stripHtml(html: string): string {
     .replace(/&lt;/g, "<")
     .replace(/&gt;/g, ">")
     .replace(/&quot;/g, '"')
-    .replace(/&#39;/g, "'")
+    .replace(/&#39;|&rsquo;|&lsquo;/g, "'")
+    .replace(/&ldquo;|&rdquo;/g, '"')
+    .replace(/&mdash;|&ndash;/g, "—")
+    .replace(/&nbsp;/g, " ")
     .replace(/\s+/g, " ")
     .trim();
 }
@@ -136,6 +139,7 @@ async function generateBatchEmbeddings(
   for (let i = 0; i < texts.length; i += BATCH_SIZE) {
     const batch = texts.slice(i, i + BATCH_SIZE).map((t) => String(t || "").trim().slice(0, 6000));
     let batchOk = false;
+    let lastErr = "";
 
     for (const model of [GEMINI_EMBED_MODEL, "text-embedding-004"]) {
       try {
@@ -170,16 +174,18 @@ async function generateBatchEmbeddings(
             batchOk = true;
             break;
           }
+          lastErr = `Invalid embedding vector shape from ${model}`;
+        } else {
+          const errJson = await res.json().catch(() => ({}));
+          lastErr = `${model} (${res.status}): ${errJson?.error?.message || res.statusText}`;
         }
-      } catch {
-        // Try next model
+      } catch (e: any) {
+        lastErr = e?.message || `Failed to reach ${model}`;
       }
     }
 
     if (!batchOk) {
-      for (const t of batch) {
-        allVectors.push(await generateEmbedding(t));
-      }
+      throw new Error(`Gemini embedding failed — ${lastErr}`);
     }
   }
 
@@ -251,6 +257,24 @@ export async function collectPortfolioChunks(
         about.email ? `Email: ${about.email}` : "",
         about.about_me ? `About: ${about.about_me}` : "",
         about.career_objective ? `Career Objective: ${about.career_objective}` : "",
+      ]
+        .filter(Boolean)
+        .join("\n"),
+    });
+
+    chunks.push({
+      sourceKey: "about:contact",
+      sourceTable: "contact",
+      sourceId: String(about.id),
+      title: `Contact ${about.name || "Preethika Poojary"}`,
+      url: "/contact",
+      content: [
+        `How to contact ${about.name || "Preethika Poojary"}:`,
+        about.email ? `Email: ${about.email}` : "",
+        about.linkedin_url ? `LinkedIn: ${about.linkedin_url}` : "",
+        about.github_url ? `GitHub: ${about.github_url}` : "",
+        about.location ? `Location: ${about.location}` : "",
+        "Contact Form: /contact (visitors can send a direct message on the Contact page).",
       ]
         .filter(Boolean)
         .join("\n"),
@@ -543,7 +567,17 @@ export async function queryPortfolioRag(
 
   let prioritized = [...matches];
   if (isContactQuery && !isTestimonialQuery) {
-    prioritized = prioritized.filter((c) => c.source_table !== "testimonials" && c.source_table !== "certificates");
+    const contactAndAbout = prioritized.filter(
+      (c) => c.source_table === "contact" || c.source_table === "about"
+    );
+    const others = prioritized.filter(
+      (c) =>
+        c.source_table !== "contact" &&
+        c.source_table !== "about" &&
+        c.source_table !== "testimonials" &&
+        c.source_table !== "certificates"
+    );
+    prioritized = contactAndAbout.length > 0 ? [...contactAndAbout, ...others] : others;
   }
   if (isProjectQuery && !isTestimonialQuery) {
     prioritized = [
