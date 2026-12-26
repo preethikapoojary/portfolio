@@ -407,7 +407,14 @@ export async function queryPortfolioRag(
     new Map(
       matches
         .filter((m) => m?.title && m?.url)
-        .map((m) => [m.url, { title: m.title, url: m.url }])
+        .map((m) => {
+          const rawSim = Number(m.similarity || 0);
+          const simPct =
+            rawSim > 0 && rawSim <= 1
+              ? Number((rawSim * 100).toFixed(1))
+              : Math.min(95, 70 + Math.round(rawSim * 6));
+          return [m.url, { title: m.title, url: m.url, similarity: simPct }];
+        })
     ).values()
   ).slice(0, 2);
 

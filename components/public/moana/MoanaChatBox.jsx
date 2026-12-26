@@ -1,0 +1,329 @@
+'use client';
+
+import { useState, useRef, useEffect, useMemo } from 'react';
+import Link from 'next/link';
+import {
+  FiArrowUp,
+  FiBookOpen,
+  FiChevronDown,
+  FiExternalLink,
+  FiLoader,
+  FiRotateCcw,
+} from 'react-icons/fi';
+import { useSettings } from '@/context/SettingsContext';
+
+const DEFAULT_MOANA_QUESTIONS = [
+  'What projects has Preethika built?',
+  'Tell me about her Smart India Hackathon 2026 experience.',
+  'What are her core AI/ML and full-stack skills?',
+  'Tell me about The Startup Chase 2.0 win.',
+  'What internships and hackathons has she completed?',
+  'How can I contact Preethika?',
+];
+
+const WELCOME_TEXT =
+  "Hi! I'm **Moana**, Preethika Poojary's portfolio AI assistant. Ask me anything about her projects, internships, hackathons, skills, certificates, or blog posts.";
+
+function pickQuestions(pool, exclude = []) {
+  const list = Array.isArray(pool) && pool.length > 0 ? pool : DEFAULT_MOANA_QUESTIONS;
+  if (list.length <= 4) return list;
+  const excludeSet = new Set(exclude);
+  const fresh = list.filter((q) => !excludeSet.has(q));
+  const source = fresh.length >= 4 ? fresh : list;
+  return [...source].sort(() => Math.random() - 0.5).slice(0, 4);
+}
+
+export default function MoanaChatBox({ isFullScreen = false }) {
+  const { settings } = useSettings();
+  const questionPool = useMemo(() => {
+    const custom = settings?.seo?.moanaQuestions;
+    if (Array.isArray(custom) && custom.length > 0) {
+      return custom.map((q) => String(q).trim()).filter(Boolean);
+    }
+    return DEFAULT_MOANA_QUESTIONS;
+  }, [settings]);
+
+  const [messages, setMessages] = useState([
+    { id: 'welcome', role: 'assistant', content: WELCOME_TEXT, sources: [] },
+  ]);
+  const [starterQuestions, setStarterQuestions] = useState([]);
+  const [input, setInput] = useState('');
+  const [loading, setLoading] = useState(false);
+  const [cooldown, setCooldown] = useState(false);
+  const [expandedSources, setExpandedSources] = useState({});
+  const messagesAreaRef = useRef(null);
+  const inputRef = useRef(null);
+
+  useEffect(() => {
+    setStarterQuestions(pickQuestions(questionPool));
+  }, [questionPool]);
+
+  useEffect(() => {
+    if (messagesAreaRef.current) {
+      messagesAreaRef.current.scrollTo({
+        top: messagesAreaRef.current.scrollHeight,
+        behavior: 'smooth',
+      });
+    }
+  }, [messages, loading]);
+
+  useEffect(() => {
+    inputRef.current?.focus({ preventScroll: true });
+  }, []);
+
+  const handleShuffle = () => {
+    setStarterQuestions((prev) => pickQuestions(questionPool, prev));
+  };
+
+  const toggleSources = (msgId) => {
+    setExpandedSources((prev) => ({
+      ...prev,
+      [msgId]: !prev[msgId],
+    }));
+  };
+
+  const handleSend = async (userText) => {
+    const text = String(userText || '').trim();
+    if (!text || loading || cooldown) return;
+
+    setInput('');
+    const userMsgId = `${Date.now()}-u`;
+    const assistantId = `${Date.now() + 1}-a`;
+
+    setMessages((prev) => [
+      ...prev,
+      { id: userMsgId, role: 'user', content: text },
+      { id: assistantId, role: 'assistant', content: '', sources: [] },
+    ]);
+    setLoading(true);
+
+    try {
+      const res = await fetch('/api/rag/chat', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ question: text }),
+      });
+      const json = await res.json();
+      if (!res.ok || !json?.success) {
+        throw new Error(json?.message || 'Failed to get a response from Moana.');
+      }
+
+      const answer = json.data?.answer || 'No answer found.';
+      const sources = Array.isArray(json.data?.sources) ? json.data.sources.slice(0, 2) : [];
+
+      setMessages((prev) =>
+        prev.map((m) =>
+          m.id === assistantId ? { ...m, content: answer, sources } : m
+        )
+      );
+      if (sources.length > 0) {
+        setExpandedSources((prev) => ({ ...prev, [assistantId]: true }));
+      }
+    } catch (err) {
+      setMessages((prev) =>
+        prev.map((m) =>
+          m.id === assistantId
+            ? {
+                ...m,
+                content: err?.message || 'Temporary error. Please try again.',
+                sources: [],
+              }
+            : m
+        )
+      );
+    } finally {
+      setLoading(false);
+      setCooldown(true);
+      setTimeout(() => {
+        setCooldown(false);
+        inputRef.current?.focus({ preventScroll: true });
+      }, 900);
+    }
+  };
+
+  const handleClear = () => {
+    setMessages([
+      {
+        id: 'welcome',
+        role: 'assistant',
+        content:
+          "Conversation cleared. Feel free to ask about Preethika's projects, experience, or tech stack!",
+        sources: [],
+      },
+    ]);
+    setExpandedSources({});
+    setStarterQuestions((prev) => pickQuestions(questionPool, prev));
+  };
+
+  const renderContent = (content) => {
+    const parts = String(content || '').split(/(\*\*.*?\*\*|\[.*?\]\(.*?\))/g);
+    return parts.map((part, index) => {
+      if (part.startsWith('**') && part.endsWith('**')) {
+        return <strong key={index}>{part.slice(2, -2)}</strong>;
+      }
+      if (part.startsWith('[') && part.includes('](') && part.endsWith(')')) {
+        const match = part.match(/\[(.*?)\]\((.*?)\)/);
+        if (match) {
+          const [, linkText, linkUrl] = match;
+          const isExternal = linkUrl.startsWith('http');
+          return (
+            <Link
+              key={index}
+              href={linkUrl}
+              target={isExternal ? '_blank' : undefined}
+              rel={isExternal ? 'noopener noreferrer' : undefined}
+              className="moana-inline-link"
+            >
+              {linkText}
+              <FiExternalLink size={11} style={{ display: 'inline', marginLeft: '3px' }} />
+            </Link>
+          );
+        }
+      }
+      return part;
+    });
+  };
+
+  return (
+    <div className={`moana-container ${isFullScreen ? 'is-fullscreen' : ''}`}>
+      <div ref={messagesAreaRef} className="moana-messages-area">
+        {messages.map((m) => (
+          <div key={m.id} className={`moana-message-row ${m.role}`}>
+            <div className={`moana-bubble ${m.role}`}>
+              {m.role === 'assistant' && (
+                <div className="moana-avatar-tag">
+                  <span>✨</span>
+                  <span>Moana</span>
+                </div>
+              )}
+
+              <div className="moana-text-content">
+                {m.content ? (
+                  m.content.split('\n\n').map((para, i, arr) => (
+                    <p
+                      key={i}
+                      style={{ marginBottom: i === arr.length - 1 ? 0 : '0.75rem' }}
+                    >
+                      {renderContent(para)}
+                    </p>
+                  ))
+                ) : (
+                  <span className="moana-typing-cursor">
+                    <FiLoader size={14} className="animate-spin" />
+                    Retrieving context...
+                  </span>
+                )}
+              </div>
+
+              {m.sources && m.sources.length > 0 && (
+                <div className="moana-sources-wrapper">
+                  <button
+                    type="button"
+                    onClick={() => toggleSources(m.id)}
+                    className={`moana-view-sources-btn ${expandedSources[m.id] ? 'is-active' : ''}`}
+                    aria-expanded={!!expandedSources[m.id]}
+                  >
+                    <FiBookOpen size={12} />
+                    <span>{expandedSources[m.id] ? 'Hide Sources' : 'View Sources'}</span>
+                    <span className="moana-sources-count">{m.sources.length}</span>
+                    <FiChevronDown
+                      size={12}
+                      className={`moana-sources-chevron ${expandedSources[m.id] ? 'is-open' : ''}`}
+                    />
+                  </button>
+
+                  {expandedSources[m.id] && (
+                    <div className="moana-sources-list">
+                      {m.sources.map((s, idx) => (
+                        <Link
+                          key={idx}
+                          href={s.url}
+                          className="moana-source-pill"
+                          title={s.title}
+                        >
+                          <span>{s.title}</span>
+                          {typeof s.similarity === 'number' && (
+                            <span className="moana-source-badge">{s.similarity}%</span>
+                          )}
+                        </Link>
+                      ))}
+                    </div>
+                  )}
+                </div>
+              )}
+            </div>
+          </div>
+        ))}
+      </div>
+
+      {messages.length <= 2 && starterQuestions.length > 0 && (
+        <div className="moana-starter-container">
+          <div className="moana-starter-header">
+            <span className="moana-starter-title">Suggested Inquiries</span>
+            <button
+              type="button"
+              onClick={handleShuffle}
+              className="moana-shuffle-btn"
+              title="Shuffle new suggestions"
+              disabled={loading || cooldown}
+            >
+              <span>✨</span>
+              <span>Shuffle suggestions</span>
+            </button>
+          </div>
+          <div className="moana-starter-chips">
+            {starterQuestions.map((prompt, idx) => (
+              <button
+                key={idx}
+                type="button"
+                className="moana-chip"
+                onClick={() => handleSend(prompt)}
+                disabled={loading || cooldown}
+              >
+                {prompt}
+              </button>
+            ))}
+          </div>
+        </div>
+      )}
+
+      <form
+        onSubmit={(e) => {
+          e.preventDefault();
+          handleSend(input);
+        }}
+        className="moana-input-bar"
+      >
+        <button
+          type="button"
+          onClick={handleClear}
+          className="moana-icon-btn"
+          title="Reset conversation"
+          disabled={loading || messages.length <= 1}
+        >
+          <FiRotateCcw size={15} />
+        </button>
+
+        <input
+          ref={inputRef}
+          type="text"
+          value={input}
+          onChange={(e) => setInput(e.target.value)}
+          placeholder={cooldown ? 'Please wait a moment...' : 'Ask Moana anything...'}
+          disabled={loading || cooldown}
+          maxLength={400}
+          className="moana-input-field"
+        />
+
+        <button
+          type="submit"
+          disabled={!input.trim() || loading || cooldown}
+          className="moana-submit-btn"
+          aria-label="Send query"
+        >
+          {loading ? <FiLoader size={16} className="animate-spin" /> : <FiArrowUp size={16} />}
+        </button>
+      </form>
+    </div>
+  );
+}

@@ -421,3 +421,818 @@ html.dark body:not(.admin-body) .editorial-prose .ed-article-table-wrap th {
     scroll-behavior: auto !important;
   }
 }
+
+/* ==========================================================================
+   MOANA — PORTFOLIO RAG COPILOT (FLOATING BAR, MODAL & FULLSCREEN PAGE)
+   ========================================================================== */
+
+.moana-floating-trigger {
+  position: fixed;
+  bottom: 2rem;
+  right: 2rem;
+  z-index: 9990;
+  display: inline-flex;
+  align-items: center;
+  justify-content: flex-start;
+  height: 48px;
+  width: 48px;
+  padding: 0;
+  background: #1a1a18;
+  color: #ffffff;
+  border: 1px solid rgba(255, 255, 255, 0.22);
+  border-radius: 9999px;
+  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.28);
+  cursor: pointer;
+  font-family: inherit;
+  font-size: 0.88rem;
+  font-weight: 500;
+  overflow: hidden;
+  white-space: nowrap;
+  transition: width 0.32s cubic-bezier(0.16, 1, 0.3, 1),
+              padding 0.32s cubic-bezier(0.16, 1, 0.3, 1),
+              transform 0.2s ease,
+              box-shadow 0.2s ease,
+              background 0.2s ease;
+}
+
+html.dark body:not(.admin-body) .moana-floating-trigger {
+  background: #232320;
+  color: #ffffff;
+  border: 1px solid rgba(255, 255, 255, 0.25);
+  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.55);
+}
+
+.moana-trigger-icon {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 40px;
+  height: 40px;
+  margin: 4px;
+  border-radius: 50%;
+  background: #ffffff;
+  color: #22221f;
+  font-size: 1.15rem;
+  line-height: 1;
+  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.25);
+  flex-shrink: 0;
+  transition: transform 0.25s ease;
+}
+
+.moana-trigger-expanded {
+  display: flex;
+  align-items: center;
+  gap: 0.65rem;
+  max-width: 0;
+  opacity: 0;
+  pointer-events: none;
+  overflow: hidden;
+  white-space: nowrap;
+  transition: max-width 0.32s cubic-bezier(0.16, 1, 0.3, 1),
+              opacity 0.22s ease;
+}
+
+.moana-trigger-text {
+  letter-spacing: -0.01em;
+  font-weight: 600;
+  color: #ffffff;
+}
+
+.moana-trigger-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.2rem;
+  opacity: 0.85;
+}
+
+.moana-trigger-badge kbd {
+  display: inline-block;
+  padding: 0.15rem 0.35rem;
+  font-size: 0.68rem;
+  font-family: monospace;
+  line-height: 1;
+  color: #ffffff;
+  background: rgba(255, 255, 255, 0.2);
+  border-radius: 4px;
+}
+
+@media (min-width: 769px) {
+  .moana-floating-trigger:hover {
+    width: 224px;
+    padding-right: 1.15rem;
+    transform: translateY(-2px);
+    box-shadow: 0 14px 34px rgba(0, 0, 0, 0.38);
+  }
+
+  .moana-floating-trigger:hover .moana-trigger-icon {
+    transform: rotate(8deg) scale(1.08);
+  }
+
+  .moana-floating-trigger:hover .moana-trigger-expanded {
+    max-width: 175px;
+    opacity: 1;
+    pointer-events: auto;
+  }
+}
+
+@media (max-width: 768px) {
+  .moana-floating-trigger {
+    bottom: 1.25rem;
+    right: 1.25rem;
+    width: 48px;
+    height: 48px;
+  }
+  .moana-trigger-expanded {
+    display: none !important;
+  }
+}
+
+/* Modal Backdrop & Card */
+.moana-modal-backdrop {
+  position: fixed;
+  inset: 0;
+  z-index: 100000;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 1.5rem;
+  background: rgba(0, 0, 0, 0.55);
+  backdrop-filter: blur(8px);
+  -webkit-backdrop-filter: blur(8px);
+}
+
+.moana-modal-content {
+  display: flex;
+  flex-direction: column;
+  width: 100%;
+  max-width: 680px;
+  height: 600px;
+  max-height: 85vh;
+  background: #ffffff;
+  color: #22221f;
+  border: 1px solid rgba(0, 0, 0, 0.1);
+  border-radius: 1.25rem;
+  box-shadow: 0 25px 60px rgba(0, 0, 0, 0.35);
+  overflow: hidden;
+}
+
+html.dark body:not(.admin-body) .moana-modal-content {
+  background: #141414;
+  border: 1px solid rgba(255, 255, 255, 0.1);
+  color: #f6f4ef;
+}
+
+.moana-modal-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 1rem 1.25rem;
+  border-bottom: 1px solid rgba(0, 0, 0, 0.08);
+  background: rgba(0, 0, 0, 0.015);
+}
+
+html.dark body:not(.admin-body) .moana-modal-header {
+  border-bottom: 1px solid rgba(255, 255, 255, 0.08);
+  background: rgba(255, 255, 255, 0.02);
+}
+
+.moana-modal-title-group {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+}
+
+.moana-icon-badge {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 34px;
+  height: 34px;
+  border-radius: 8px;
+  background: #ffffff;
+  border: 1px solid rgba(0, 0, 0, 0.1);
+  box-shadow: 0 2px 6px rgba(0, 0, 0, 0.06);
+  font-size: 1rem;
+  flex-shrink: 0;
+}
+
+html.dark body:not(.admin-body) .moana-icon-badge {
+  background: #232320;
+  border: 1px solid rgba(255, 255, 255, 0.18);
+  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.4);
+}
+
+.moana-modal-heading {
+  margin: 0;
+  font-size: 1.05rem;
+  font-weight: 600;
+  line-height: 1.2;
+}
+
+.moana-modal-tagline {
+  font-size: 0.72rem;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  opacity: 0.65;
+}
+
+.moana-modal-actions {
+  display: flex;
+  align-items: center;
+  gap: 0.4rem;
+}
+
+.moana-header-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.35rem;
+  padding: 0.4rem 0.65rem;
+  border-radius: 0.5rem;
+  background: transparent;
+  border: 1px solid rgba(0, 0, 0, 0.08);
+  color: inherit;
+  font-size: 0.75rem;
+  font-weight: 500;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  cursor: pointer;
+  transition: background 0.2s ease, border-color 0.2s ease;
+  text-decoration: none;
+}
+
+html.dark body:not(.admin-body) .moana-header-btn {
+  border: 1px solid rgba(255, 255, 255, 0.1);
+}
+
+.moana-header-btn:hover {
+  background: rgba(0, 0, 0, 0.05);
+}
+
+html.dark body:not(.admin-body) .moana-header-btn:hover {
+  background: rgba(255, 255, 255, 0.08);
+}
+
+.moana-modal-body {
+  flex: 1;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+}
+
+.moana-modal-footer {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 0.65rem 1.25rem;
+  font-size: 0.7rem;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  opacity: 0.65;
+  border-top: 1px solid rgba(0, 0, 0, 0.06);
+  background: rgba(0, 0, 0, 0.015);
+}
+
+html.dark body:not(.admin-body) .moana-modal-footer {
+  border-top: 1px solid rgba(255, 255, 255, 0.06);
+  background: rgba(255, 255, 255, 0.02);
+}
+
+.moana-meta-label {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.4rem;
+}
+
+.moana-live-dot {
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: #22c55e;
+  display: inline-block;
+}
+
+.moana-esc-hint kbd {
+  padding: 0.1rem 0.3rem;
+  font-size: 0.68rem;
+  background: rgba(0, 0, 0, 0.08);
+  border-radius: 3px;
+}
+
+html.dark body:not(.admin-body) .moana-esc-hint kbd {
+  background: rgba(255, 255, 255, 0.12);
+}
+
+/* Reusable Chat Box Component */
+.moana-container {
+  display: flex;
+  flex-direction: column;
+  height: 100%;
+  width: 100%;
+  overflow: hidden;
+}
+
+.moana-messages-area {
+  flex: 1;
+  overflow-y: auto;
+  padding: 1.25rem;
+  display: flex;
+  flex-direction: column;
+  gap: 1.15rem;
+}
+
+.moana-message-row {
+  display: flex;
+  width: 100%;
+}
+
+.moana-message-row.user {
+  justify-content: flex-end;
+}
+
+.moana-message-row.assistant {
+  justify-content: flex-start;
+}
+
+.moana-bubble {
+  max-width: 86%;
+  padding: 0.85rem 1.15rem;
+  border-radius: 1rem;
+  font-size: 0.92rem;
+  line-height: 1.55;
+  word-break: break-word;
+}
+
+.moana-bubble.user {
+  background: #1a1a18;
+  color: #ffffff;
+  border-bottom-right-radius: 0.25rem;
+}
+
+html.dark body:not(.admin-body) .moana-bubble.user {
+  background: #242424;
+  color: #ffffff;
+  border: 1px solid rgba(255, 255, 255, 0.12);
+}
+
+.moana-text-content p {
+  white-space: pre-line;
+}
+
+.moana-bubble.assistant {
+  background: rgba(0, 0, 0, 0.035);
+  border: 1px solid rgba(0, 0, 0, 0.08);
+  color: inherit;
+  border-bottom-left-radius: 0.25rem;
+}
+
+html.dark body:not(.admin-body) .moana-bubble.assistant {
+  background: rgba(255, 255, 255, 0.035);
+  border: 1px solid rgba(255, 255, 255, 0.08);
+}
+
+.moana-avatar-tag {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.35rem;
+  font-size: 0.72rem;
+  font-weight: 600;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+  opacity: 0.75;
+  margin-bottom: 0.45rem;
+}
+
+.moana-inline-link {
+  color: inherit;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+  font-weight: 600;
+  transition: opacity 0.2s ease;
+}
+
+.moana-inline-link:hover {
+  opacity: 0.7;
+}
+
+.moana-typing-cursor {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.35rem;
+  font-size: 0.85rem;
+  opacity: 0.65;
+}
+
+/* Collapsible Sources Bar */
+.moana-sources-wrapper {
+  margin-top: 0.75rem;
+  padding-top: 0.6rem;
+  border-top: 1px solid rgba(0, 0, 0, 0.06);
+  display: flex;
+  flex-direction: column;
+  gap: 0.5rem;
+}
+
+html.dark body:not(.admin-body) .moana-sources-wrapper {
+  border-top: 1px solid rgba(255, 255, 255, 0.06);
+}
+
+.moana-view-sources-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.45rem;
+  padding: 0.32rem 0.65rem;
+  border-radius: 0.5rem;
+  background: rgba(0, 0, 0, 0.04);
+  border: 1px solid rgba(0, 0, 0, 0.12);
+  color: inherit;
+  font-size: 0.74rem;
+  font-weight: 600;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  cursor: pointer;
+  transition: all 0.2s ease;
+  width: fit-content;
+}
+
+html.dark body:not(.admin-body) .moana-view-sources-btn {
+  background: rgba(255, 255, 255, 0.04);
+  border: 1px solid rgba(255, 255, 255, 0.12);
+}
+
+.moana-view-sources-btn:hover {
+  background: rgba(0, 0, 0, 0.08);
+  border-color: rgba(0, 0, 0, 0.2);
+}
+
+html.dark body:not(.admin-body) .moana-view-sources-btn:hover {
+  background: rgba(255, 255, 255, 0.08);
+  border-color: rgba(255, 255, 255, 0.2);
+}
+
+.moana-view-sources-btn.is-active {
+  background: rgba(0, 0, 0, 0.08);
+  border-color: rgba(0, 0, 0, 0.22);
+}
+
+html.dark body:not(.admin-body) .moana-view-sources-btn.is-active {
+  background: rgba(255, 255, 255, 0.1);
+  border-color: rgba(255, 255, 255, 0.22);
+}
+
+.moana-sources-count {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  padding: 0.05rem 0.4rem;
+  border-radius: 0.35rem;
+  background: #22221f;
+  color: #ffffff;
+  font-size: 0.68rem;
+  font-weight: 600;
+}
+
+html.dark body:not(.admin-body) .moana-sources-count {
+  background: #f6f4ef;
+  color: #191917;
+}
+
+.moana-sources-chevron {
+  transition: transform 0.2s ease;
+  opacity: 0.7;
+}
+
+.moana-sources-chevron.is-open {
+  transform: rotate(180deg);
+}
+
+.moana-sources-list {
+  display: flex;
+  flex-direction: column;
+  gap: 0.4rem;
+}
+
+.moana-source-pill {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.75rem;
+  padding: 0.45rem 0.75rem;
+  border-radius: 0.45rem;
+  background: rgba(0, 0, 0, 0.03);
+  border: 1px solid rgba(0, 0, 0, 0.09);
+  color: inherit;
+  font-size: 0.76rem;
+  text-decoration: none;
+  transition: background 0.2s ease, transform 0.15s ease;
+}
+
+html.dark body:not(.admin-body) .moana-source-pill {
+  background: rgba(255, 255, 255, 0.04);
+  border: 1px solid rgba(255, 255, 255, 0.1);
+}
+
+.moana-source-pill:hover {
+  background: rgba(0, 0, 0, 0.07);
+  transform: translateY(-1px);
+}
+
+html.dark body:not(.admin-body) .moana-source-pill:hover {
+  background: rgba(255, 255, 255, 0.09);
+}
+
+.moana-source-badge {
+  font-size: 0.7rem;
+  opacity: 0.6;
+  font-weight: 600;
+  flex-shrink: 0;
+}
+
+/* Starter Prompts */
+.moana-starter-container {
+  padding: 0.5rem 1.25rem 0.45rem;
+}
+
+.moana-starter-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-bottom: 0.45rem;
+  padding: 0 0.15rem;
+}
+
+.moana-starter-title {
+  font-size: 0.7rem;
+  font-weight: 500;
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+  opacity: 0.55;
+}
+
+.moana-shuffle-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.3rem;
+  font-size: 0.7rem;
+  font-family: inherit;
+  font-weight: 500;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  color: inherit;
+  background: transparent;
+  border: 1px solid rgba(0, 0, 0, 0.1);
+  opacity: 0.75;
+  cursor: pointer;
+  transition: all 0.2s ease;
+  padding: 0.25rem 0.55rem;
+  border-radius: 0.35rem;
+}
+
+html.dark body:not(.admin-body) .moana-shuffle-btn {
+  border-color: rgba(255, 255, 255, 0.12);
+}
+
+.moana-shuffle-btn:hover:not(:disabled) {
+  opacity: 1;
+  background: rgba(0, 0, 0, 0.04);
+}
+
+html.dark body:not(.admin-body) .moana-shuffle-btn:hover:not(:disabled) {
+  background: rgba(255, 255, 255, 0.06);
+}
+
+.moana-starter-chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.45rem;
+}
+
+.moana-chip {
+  padding: 0.42rem 0.75rem;
+  border-radius: 0.45rem;
+  background: rgba(0, 0, 0, 0.025);
+  border: 1px solid rgba(0, 0, 0, 0.09);
+  color: inherit;
+  font-size: 0.78rem;
+  font-family: inherit;
+  cursor: pointer;
+  transition: all 0.2s ease;
+  text-align: left;
+}
+
+html.dark body:not(.admin-body) .moana-chip {
+  background: rgba(255, 255, 255, 0.035);
+  border: 1px solid rgba(255, 255, 255, 0.09);
+}
+
+.moana-chip:hover:not(:disabled) {
+  background: rgba(0, 0, 0, 0.07);
+  border-color: rgba(0, 0, 0, 0.18);
+}
+
+html.dark body:not(.admin-body) .moana-chip:hover:not(:disabled) {
+  background: rgba(255, 255, 255, 0.09);
+  border-color: rgba(255, 255, 255, 0.18);
+}
+
+/* Input Bar */
+.moana-input-bar {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  padding: 0.85rem 1.25rem;
+  border-top: 1px solid rgba(0, 0, 0, 0.08);
+  background: #ffffff;
+  flex-shrink: 0;
+}
+
+html.dark body:not(.admin-body) .moana-input-bar {
+  background: #141414;
+  border-top: 1px solid rgba(255, 255, 255, 0.08);
+}
+
+.moana-icon-btn {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 34px;
+  height: 34px;
+  border-radius: 0.45rem;
+  background: transparent;
+  border: 1px solid rgba(0, 0, 0, 0.1);
+  color: inherit;
+  cursor: pointer;
+  transition: background 0.2s ease;
+  flex-shrink: 0;
+}
+
+html.dark body:not(.admin-body) .moana-icon-btn {
+  border: 1px solid rgba(255, 255, 255, 0.1);
+}
+
+.moana-icon-btn:hover:not(:disabled) {
+  background: rgba(0, 0, 0, 0.05);
+}
+
+html.dark body:not(.admin-body) .moana-icon-btn:hover:not(:disabled) {
+  background: rgba(255, 255, 255, 0.08);
+}
+
+.moana-icon-btn:disabled {
+  opacity: 0.3;
+  cursor: not-allowed;
+}
+
+.moana-input-field {
+  flex: 1;
+  min-width: 0;
+  padding: 0.6rem 0.9rem;
+  border-radius: 0.45rem;
+  border: 1px solid rgba(0, 0, 0, 0.14);
+  background: rgba(0, 0, 0, 0.02);
+  color: inherit;
+  font-size: 0.9rem;
+  font-family: inherit;
+  outline: none;
+  transition: border-color 0.2s ease, background 0.2s ease;
+}
+
+html.dark body:not(.admin-body) .moana-input-field {
+  border: 1px solid rgba(255, 255, 255, 0.14);
+  background: rgba(255, 255, 255, 0.02);
+}
+
+.moana-input-field:focus {
+  border-color: #22221f;
+  background: #ffffff;
+}
+
+html.dark body:not(.admin-body) .moana-input-field:focus {
+  border-color: #f6f4ef;
+  background: #1c1c1c;
+}
+
+.moana-submit-btn {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 36px;
+  height: 36px;
+  border-radius: 0.45rem;
+  background: #22221f;
+  color: #ffffff;
+  border: none;
+  cursor: pointer;
+  transition: opacity 0.2s ease, transform 0.15s ease;
+  flex-shrink: 0;
+}
+
+html.dark body:not(.admin-body) .moana-submit-btn {
+  background: #f6f4ef;
+  color: #191917;
+}
+
+.moana-submit-btn:hover:not(:disabled) {
+  transform: scale(1.04);
+}
+
+.moana-submit-btn:disabled {
+  opacity: 0.35;
+  cursor: not-allowed;
+}
+
+/* Fullscreen Page (/moana) */
+.moana-page-wrapper {
+  min-height: calc(100vh - 120px);
+  padding: 2.5rem 1.5rem 4rem 1.5rem;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+}
+
+.moana-page-container {
+  width: 100%;
+  max-width: 860px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 1.75rem;
+}
+
+.moana-page-header {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  text-align: center;
+  gap: 0.65rem;
+}
+
+.moana-hero-title {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.55rem;
+  font-size: 2.5rem;
+  font-weight: 700;
+  letter-spacing: -0.025em;
+  margin: 0;
+}
+
+.moana-hero-subtitle {
+  max-width: 520px;
+  font-size: 0.96rem;
+  line-height: 1.55;
+  opacity: 0.7;
+  margin: 0;
+}
+
+.moana-fullscreen-card {
+  height: 620px;
+  width: 100%;
+  background: #ffffff;
+  border: 1px solid rgba(0, 0, 0, 0.09);
+  border-radius: 1.15rem;
+  box-shadow: 0 16px 45px rgba(0, 0, 0, 0.05);
+  overflow: hidden;
+}
+
+html.dark body:not(.admin-body) .moana-fullscreen-card {
+  background: #161616;
+  border: 1px solid rgba(255, 255, 255, 0.09);
+  box-shadow: 0 16px 45px rgba(0, 0, 0, 0.35);
+}
+
+@media (max-width: 768px) {
+  .moana-page-wrapper {
+    min-height: auto;
+    padding: 1.25rem 0.75rem 2.5rem 0.75rem;
+  }
+  .moana-page-container {
+    gap: 1.15rem;
+  }
+  .moana-hero-title {
+    font-size: 2rem;
+  }
+  .moana-hero-subtitle {
+    font-size: 0.88rem;
+    padding: 0 0.5rem;
+  }
+  .moana-fullscreen-card {
+    height: 600px;
+    max-height: calc(100dvh - 180px);
+    min-height: 460px;
+    border-radius: 1rem;
+  }
+  .moana-messages-area {
+    padding: 0.85rem 0.75rem;
+    gap: 0.85rem;
+  }
+  .moana-bubble {
+    max-width: 92%;
+    font-size: 0.88rem;
+    padding: 0.75rem 0.95rem;
+  }
+  .moana-input-bar {
+    padding: 0.65rem;
+    gap: 0.4rem;
+  }
+}
