@@ -194,10 +194,24 @@ export default function TestimonialsPage() {
   };
 
   const approved = sortByCuratedOrDate(testimonials || [], sortBy);
-  const showGoogleGate = Boolean(googleClientId && !googleUser);
+  const showGoogleGate = !googleUser;
 
   const formContent = (
     <form onSubmit={handleSubmit} className="space-y-5">
+      {googleUser && (
+        <div className="flex flex-wrap items-center justify-between gap-2 border border-emerald-200 bg-emerald-50/70 px-3.5 py-2 text-xs text-emerald-900">
+          <span>
+            Signed in with Google as <strong>{googleUser.email || googleUser.name}</strong>
+          </span>
+          <button
+            type="button"
+            onClick={() => setGoogleUser(null)}
+            className="underline underline-offset-2 hover:opacity-80"
+          >
+            Switch account
+          </button>
+        </div>
+      )}
       {/* Profile Picture Box */}
       <div className="flex flex-col gap-4 border border-[#DCD9D1] bg-[#F6F4EF] p-4 sm:flex-row sm:items-center">
         {form.avatar?.url ? (
@@ -571,23 +585,29 @@ export default function TestimonialsPage() {
                 </button>
               </div>
             ) : showGoogleGate ? (
-              <GoogleOAuthProvider clientId={googleClientId}>
-                <div className="flex h-full min-h-[20rem] flex-col items-center justify-center border border-dashed border-[#DCD9D1] bg-[#F6F4EF] p-8 text-center">
-                  <h3 className="font-display text-2xl font-medium text-[#22221F]">
-                    Join to Leave a Testimonial
-                  </h3>
-                  <p className="mt-2 max-w-sm text-sm text-[#89877F]">
-                    Google sign-in helps maintain authentic and trusted testimonials.
-                  </p>
+              <div className="flex h-full min-h-[20rem] flex-col items-center justify-center border border-dashed border-[#DCD9D1] bg-[#F6F4EF] p-8 text-center">
+                <h3 className="font-display text-2xl font-medium text-[#22221F]">
+                  Join to Leave a Testimonial
+                </h3>
+                <p className="mt-2 max-w-sm text-sm text-[#89877F]">
+                  Google sign-in helps maintain authentic and trusted testimonials.
+                </p>
+                {googleClientId ? (
                   <div className="mt-6">
-                    <GoogleLogin
-                      onSuccess={handleGoogleSuccess}
-                      onError={() => setError('Google sign-in failed. Please try again.')}
-                    />
+                    <GoogleOAuthProvider clientId={googleClientId}>
+                      <GoogleLogin
+                        onSuccess={handleGoogleSuccess}
+                        onError={() => setError('Google sign-in failed. Please try again.')}
+                      />
+                    </GoogleOAuthProvider>
                   </div>
-                  {error && <p className="mt-4 text-xs text-red-700">{error}</p>}
-                </div>
-              </GoogleOAuthProvider>
+                ) : (
+                  <p className="mt-6 border border-[#DCD9D1] bg-[#E9E5DC]/40 px-4 py-2 text-xs text-[#89877F]">
+                    Google Sign-In is being configured (`NEXT_PUBLIC_GOOGLE_CLIENT_ID`).
+                  </p>
+                )}
+                {error && <p className="mt-4 text-xs text-red-700">{error}</p>}
+              </div>
             ) : (
               formContent
             )}
