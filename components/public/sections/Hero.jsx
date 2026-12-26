@@ -60,6 +60,19 @@ export default function Hero() {
   const showResumeButton = hero.showResumeButton !== false;
   const resumeText = hero.resumeText || 'Download Resume';
 
+  const heroPhotoCard = heroMedia?.url ? (
+    <div className="mx-auto max-w-sm border border-[#DCD9D1] bg-[#E9E5DC]/40 p-3 sm:max-w-md lg:ml-auto lg:mr-0">
+      <div className="aspect-[4/5] w-full overflow-hidden">
+        <img
+          src={heroMedia.url}
+          alt={heroMedia.alt || profile?.name || 'Preethika Poojary'}
+          style={getCroppedImageStyle(heroMedia)}
+          className="h-full w-full object-cover object-top"
+        />
+      </div>
+    </div>
+  ) : null;
+
   return (
     <section className="mx-auto flex min-h-[calc(100vh-4rem)] max-w-6xl items-center px-6 py-12 sm:px-8">
       <div className="grid w-full items-center gap-12 lg:grid-cols-12 lg:gap-16">
@@ -67,6 +80,8 @@ export default function Hero() {
           <h1 className="font-display text-5xl font-medium leading-[1.06] tracking-tight text-[#22221F] sm:text-6xl lg:text-[4.25rem]">
             {headline}
           </h1>
+
+          {heroPhotoCard && <div className="mt-7 lg:hidden">{heroPhotoCard}</div>}
 
           <p className="mt-7 max-w-2xl text-lg leading-relaxed text-[#89877F] sm:text-xl">
             {intro}
@@ -111,20 +126,7 @@ export default function Hero() {
           )}
         </div>
 
-        {heroMedia?.url && (
-          <div className="lg:col-span-5">
-            <div className="mx-auto max-w-md border border-[#DCD9D1] bg-[#E9E5DC]/40 p-3 lg:ml-auto lg:mr-0">
-              <div className="aspect-[4/5] w-full overflow-hidden">
-                <img
-                  src={heroMedia.url}
-                  alt={heroMedia.alt || profile?.name || 'Preethika Poojary'}
-                  style={getCroppedImageStyle(heroMedia)}
-                  className="h-full w-full object-cover object-top"
-                />
-              </div>
-            </div>
-          </div>
-        )}
+        {heroPhotoCard && <div className="hidden lg:col-span-5 lg:block">{heroPhotoCard}</div>}
       </div>
     </section>
   );
