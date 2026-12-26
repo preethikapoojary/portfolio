@@ -1,4 +1,4 @@
-import { getServiceSupabase, ok, fail } from "@/lib/adminAuth";
+import { getServiceSupabase, publicOk, fail } from "@/lib/adminAuth";
 import { rowToCamel } from "@/lib/mappers";
 
 export async function GET() {
@@ -10,7 +10,7 @@ export async function GET() {
       const created = await supabase.from("site_settings").insert({}).select().single();
       data = created.data;
     }
-    return ok(rowToCamel(data));
+    return publicOk(rowToCamel(data));
   } catch (err: any) {
     return fail(err.message || "Failed to fetch settings", 500);
   }

@@ -62,6 +62,18 @@ export function ok<T>(data: T, status = 200) {
   return NextResponse.json({ success: true, data }, { status });
 }
 
+export function publicOk<T>(data: T, maxAge = 60, swr = 300) {
+  return NextResponse.json(
+    { success: true, data },
+    {
+      status: 200,
+      headers: {
+        "Cache-Control": `public, s-maxage=${maxAge}, stale-while-revalidate=${swr}`,
+      },
+    }
+  );
+}
+
 export function fail(message: string, status = 400) {
   return NextResponse.json({ success: false, message }, { status });
 }

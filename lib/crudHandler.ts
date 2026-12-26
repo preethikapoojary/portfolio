@@ -4,6 +4,7 @@ import {
   verifyAdminRequest,
   unauthorizedResponse,
   ok,
+  publicOk,
   fail,
   logAdminActivity,
 } from "@/lib/adminAuth";
@@ -88,9 +89,9 @@ export async function handlePublicList(config: CrudConfig) {
     const items = rowsToCamel(data);
     if (config.table === "certificates") {
       const expMap = await getCertificateExperienceMap();
-      return ok(attachExperienceSlug(items, expMap));
+      return publicOk(attachExperienceSlug(items, expMap));
     }
-    return ok(items);
+    return publicOk(items);
   } catch (err: any) {
     return fail(err.message || "Failed to fetch list", 500);
   }

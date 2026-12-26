@@ -1,6 +1,6 @@
 'use client';
 import { createContext, useContext, useEffect, useState, useCallback } from 'react';
-import api from '@/api/endpoints';
+import api, { peekCache } from '@/api/endpoints';
 
 const SettingsContext = createContext(null);
 
@@ -59,7 +59,39 @@ export function SettingsProvider({ children }) {
   }, []);
 
   useEffect(() => {
-    fetchInitialData();
+    const cProfile = peekCache('/profile');
+    const cSettings = peekCache('/settings');
+    const cSections = peekCache('/sections');
+    const cBlogs = peekCache('/blog');
+    if (cProfile) {
+      setProfile(cProfile);
+      setLoading(false);
+      setReady(true);
+    }
+    if (cSettings) setSettings(cSettings);
+    if (cSections) setSections(cSections);
+    if (Array.isArray(cBlogs)) setHasBlogs(cBlogs.length > 0);
+
+    fetchInitialData().then(() => {
+      if (typeof window === 'undefined') return;
+      const warm = () => {
+        Promise.allSettled([
+          api.getProjects(),
+          api.getProjectCategories(),
+          api.getExperience(),
+          api.getCertificates(),
+          api.getApprovedTestimonials(),
+          api.getEducation(),
+          api.getSkills(),
+          api.getCodingProfiles(),
+        ]);
+      };
+      if (typeof window.requestIdleCallback === 'function') {
+        window.requestIdleCallback(warm, { timeout: 1500 });
+      } else {
+        setTimeout(warm, 350);
+      }
+    });
   }, [fetchInitialData]);
 
   useEffect(() => {

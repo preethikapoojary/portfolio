@@ -1,5 +1,5 @@
 import { NextResponse } from "next/server";
-import { getServiceSupabase, ok, fail, logAdminActivity } from "@/lib/adminAuth";
+import { getServiceSupabase, ok, publicOk, fail, logAdminActivity } from "@/lib/adminAuth";
 import { resolveUniqueSlug } from "@/lib/crudHandler";
 import { rowToCamel, rowsToCamel } from "@/lib/mappers";
 import { checkRateLimit, getClientIp } from "@/lib/rateLimit";
@@ -27,7 +27,7 @@ export async function GET() {
       .order("created_at", { ascending: false });
 
     if (error) return fail(error.message, 500);
-    return ok(rowsToCamel(data));
+    return publicOk(rowsToCamel(data));
   } catch (err: any) {
     return fail(err.message || "Failed to fetch testimonials", 500);
   }

@@ -1,4 +1,4 @@
-import { getServiceSupabase, ok, fail } from "@/lib/adminAuth";
+import { getServiceSupabase, publicOk, fail } from "@/lib/adminAuth";
 import { rowsToCamel } from "@/lib/mappers";
 import { publishDueScheduledBlogs } from "@/lib/blogScheduler";
 
@@ -21,7 +21,7 @@ export async function GET(req: Request) {
 
     const { data, error } = await query;
     if (error) return fail(error.message, 500);
-    return ok(rowsToCamel(data));
+    return publicOk(rowsToCamel(data));
   } catch (err: any) {
     return fail(err.message || "Failed to fetch blog posts", 500);
   }
