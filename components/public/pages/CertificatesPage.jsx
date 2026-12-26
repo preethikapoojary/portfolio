@@ -1,11 +1,13 @@
 'use client';
 
+import { useState } from 'react';
 import Link from 'next/link';
 import { FiArrowRight, FiCamera, FiExternalLink } from 'react-icons/fi';
 import { useFetch } from '@/hooks/useFetch';
 import api from '@/api/endpoints';
 import PageHeader from '@/components/public/common/PageHeader';
 import ShareMenu from '@/components/public/common/ShareMenu';
+import SortAndShareBar, { sortByCuratedOrDate } from '@/components/public/common/SortAndShareBar';
 import { downloadCertificatePdf } from '@/utils/downloadCertificatePdf';
 import { useSettings } from '@/context/SettingsContext';
 import { getPageCopy } from '@/utils/pageCopy';
@@ -14,6 +16,12 @@ export default function CertificatesPage() {
   const { settings } = useSettings();
   const copy = getPageCopy(settings, 'certificates');
   const { data: items, loading } = useFetch(api.getCertificates, []);
+  const [sortBy, setSortBy] = useState('curated');
+  const sortedItems = sortByCuratedOrDate(
+    items,
+    sortBy,
+    (c) => c.issueDate || c.createdAt
+  );
 
   const handleDownload = async (cert) => {
     if (!cert.image?.url) return;
@@ -24,17 +32,25 @@ export default function CertificatesPage() {
     <div className="mx-auto max-w-6xl px-6 pb-20 sm:px-8">
       <PageHeader
         eyebrow={copy.eyebrow}
-        title={!loading && items ? `${copy.title} (${items.length})` : copy.title}
+        title={!loading && items ? `${copy.title} (${sortedItems.length})` : copy.title}
         description={copy.description}
+      />
+
+      <SortAndShareBar
+        id="certificates-sort"
+        sortBy={sortBy}
+        onSortChange={setSortBy}
+        sharePath="/certificates"
+        shareTitle={copy.title || 'Certificates'}
       />
 
       {loading ? (
         <p className="py-12 text-sm text-[#89877F]">Loading certificates…</p>
-      ) : !items?.length ? (
+      ) : !sortedItems.length ? (
         <p className="py-12 text-sm text-[#89877F]">No certificates listed yet.</p>
       ) : (
         <div className="grid gap-10 py-12 sm:grid-cols-2 lg:grid-cols-3">
-          {items.map((cert) => {
+          {sortedItems.map((cert) => {
             const certPath = `/certificates/${cert.slug || cert._id}`;
             const photoCount = Array.isArray(cert.eventPhotos) ? cert.eventPhotos.length : 0;
             return (
