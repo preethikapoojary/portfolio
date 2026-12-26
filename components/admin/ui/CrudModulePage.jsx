@@ -6,6 +6,7 @@ import SearchBar from './SearchBar';
 import DynamicForm from './DynamicForm';
 import AdminDrawer from './AdminDrawer';
 import { getEditIdFromUrl, setEditIdInUrl } from '@/utils/adminEditUrl';
+import { useAdminToast } from '@/context/AdminToastContext';
 
 /**
  * The single generic page every content module (Education, Skills, Projects,
@@ -32,6 +33,7 @@ export default function CrudModulePage({
   const [formValues, setFormValues] = useState(emptyValues);
   const [saving, setSaving] = useState(false);
   const [formError, setFormError] = useState('');
+  const toast = useAdminToast();
 
   const load = async (page = 1) => {
     const res = await api.list({ page, search: search || undefined });
@@ -94,8 +96,11 @@ export default function CrudModulePage({
       else await api.create(formValues);
       closeModal();
       await load(meta.page);
+      toast.success(editing ? `${title} updated` : `${title} created`);
     } catch (err) {
-      setFormError(err?.response?.data?.message || 'Failed to save changes.');
+      const msg = err?.response?.data?.message || 'Failed to save changes.';
+      setFormError(msg);
+      toast.error(msg);
     } finally {
       setSaving(false);
     }
@@ -103,13 +108,23 @@ export default function CrudModulePage({
 
   const remove = async (row) => {
     if (!window.confirm('Are you sure you want to move this item to Trash?')) return;
-    await api.remove(row._id);
-    await load(meta.page);
+    try {
+      await api.remove(row._id);
+      await load(meta.page);
+      toast.success('Moved to Trash');
+    } catch (err) {
+      toast.error(err?.response?.data?.message || 'Failed to move item to Trash.');
+    }
   };
 
   const toggleVisibility = async (row) => {
-    await api.toggleVisibility(row._id);
-    await load(meta.page);
+    try {
+      await api.toggleVisibility(row._id);
+      await load(meta.page);
+      toast.success('Visibility updated');
+    } catch (err) {
+      toast.error(err?.response?.data?.message || 'Failed to update visibility.');
+    }
   };
 
   const handleReorder = async (nextRows, updates) => {
@@ -120,7 +135,9 @@ export default function CrudModulePage({
           ? updates
           : nextRows.map((item, i) => ({ id: item._id, order: item.order ?? i + 1 }))
       );
-    } catch {
+      toast.success('Sort order updated');
+    } catch (err) {
+      toast.error(err?.response?.data?.message || 'Failed to update sort order.');
       await load(meta.page);
     }
   };

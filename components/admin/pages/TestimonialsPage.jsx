@@ -8,6 +8,7 @@ import DynamicForm from '@/components/admin/ui/DynamicForm';
 import IconTooltip from '@/components/admin/ui/IconTooltip';
 import { getEditIdFromUrl, setEditIdInUrl } from '@/utils/adminEditUrl';
 import { useDragReorder } from '@/utils/useDragReorder';
+import { useAdminToast } from '@/context/AdminToastContext';
 
 const STATUS_STYLES = {
   pending: 'bg-amber-50 text-amber-600',
@@ -39,6 +40,7 @@ export default function TestimonialsPage() {
   const [loading, setLoading] = useState(true);
   const [editing, setEditing] = useState(null);
   const [saving, setSaving] = useState(false);
+  const toast = useAdminToast();
   const {
     draggedId,
     dragOverId,
@@ -59,7 +61,9 @@ export default function TestimonialsPage() {
     setItems(result.nextAll);
     try {
       await testimonialsApi.reorder(result.updates);
-    } catch {
+      toast.success('Sort order updated');
+    } catch (err) {
+      toast.error(err?.response?.data?.message || 'Failed to update sort order.');
       load();
     }
   };
@@ -93,26 +97,59 @@ export default function TestimonialsPage() {
 
   useEffect(() => { load(); }, [filter]);
 
-  const approve = async (id) => { await testimonialsApi.approve(id); load(); };
-  const reject = async (id) => { await testimonialsApi.reject(id); load(); };
-  const toggleVisibility = async (id) => { await testimonialsApi.toggleVisibility(id); load(); };
+  const approve = async (id) => {
+    try {
+      await testimonialsApi.approve(id);
+      toast.success('Testimonial approved');
+      load();
+    } catch (err) {
+      toast.error(err?.response?.data?.message || 'Failed to approve testimonial.');
+    }
+  };
+  const reject = async (id) => {
+    try {
+      await testimonialsApi.reject(id);
+      toast.success('Testimonial rejected');
+      load();
+    } catch (err) {
+      toast.error(err?.response?.data?.message || 'Failed to reject testimonial.');
+    }
+  };
+  const toggleVisibility = async (id) => {
+    try {
+      await testimonialsApi.toggleVisibility(id);
+      toast.success('Visibility updated');
+      load();
+    } catch (err) {
+      toast.error(err?.response?.data?.message || 'Failed to update visibility.');
+    }
+  };
   const remove = async (id) => {
     if (!window.confirm('Are you sure you want to move this testimonial to Trash?')) return;
-    await testimonialsApi.remove(id);
-    load();
+    try {
+      await testimonialsApi.remove(id);
+      toast.success('Moved to Trash');
+      load();
+    } catch (err) {
+      toast.error(err?.response?.data?.message || 'Failed to move testimonial to Trash.');
+    }
   };
 
   const submitEdit = async (e) => {
     e.preventDefault();
     if (String(editing?.message || '').trim().length > 290) {
-      window.alert('Testimonial message must be 290 characters or less.');
+      const msg = 'Testimonial message must be 290 characters or less.';
+      toast.error(msg);
       return;
     }
     setSaving(true);
     try {
       await testimonialsApi.update(editing._id, editing);
       closeEdit();
+      toast.success('Testimonial updated');
       load();
+    } catch (err) {
+      toast.error(err?.response?.data?.message || 'Failed to update testimonial.');
     } finally {
       setSaving(false);
     }

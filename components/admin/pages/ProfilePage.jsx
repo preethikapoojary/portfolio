@@ -4,6 +4,7 @@ import { FiPlus, FiTrash2, FiArrowUp, FiArrowDown } from 'react-icons/fi';
 import { profileApi, settingsApi } from '@/lib/adminApi/endpoints';
 import ImageUploader from '@/components/admin/ui/ImageUploader';
 import { DEFAULT_PAGE_COPY } from '@/utils/pageCopy';
+import { useAdminToast } from '@/context/AdminToastContext';
 
 // Must match ICON_TYPE_OPTIONS in frontend-public/src/utils/socialLinks.js
 // exactly, by value. There is no "auto-detect" option anymore — the chosen
@@ -38,6 +39,7 @@ export default function ProfilePage() {
   const [saving, setSaving] = useState(false);
   const [savedAt, setSavedAt] = useState(null);
   const [error, setError] = useState('');
+  const toast = useAdminToast();
 
   useEffect(() => {
     Promise.all([profileApi.get(), settingsApi.get()]).then(([pRes, sRes]) => {
@@ -58,8 +60,11 @@ export default function ProfilePage() {
       setProfile(pRes.data);
       if (sRes?.data) setSettings(sRes.data);
       setSavedAt(new Date());
+      toast.success('About & profile saved');
     } catch (err) {
-      setError(err?.response?.data?.message || 'Failed to save profile changes.');
+      const msg = err?.response?.data?.message || 'Failed to save profile changes.';
+      setError(msg);
+      toast.error(msg);
     } finally {
       setSaving(false);
     }

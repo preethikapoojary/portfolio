@@ -3,6 +3,7 @@ import { useEffect, useState } from 'react';
 import { FiLock, FiRotateCcw, FiTrash2 } from 'react-icons/fi';
 import { trashApi } from '@/lib/adminApi/endpoints';
 import Modal from '@/components/admin/ui/Modal';
+import { useAdminToast } from '@/context/AdminToastContext';
 
 export default function TrashPage() {
   const [items, setItems] = useState([]);
@@ -11,6 +12,7 @@ export default function TrashPage() {
   const [confirmTarget, setConfirmTarget] = useState(null);
   const [password, setPassword] = useState('');
   const [passwordError, setPasswordError] = useState('');
+  const toast = useAdminToast();
 
   const load = () => {
     setLoading(true);
@@ -30,6 +32,9 @@ export default function TrashPage() {
     try {
       await trashApi.restore(item.module, item.id);
       setItems((prev) => prev.filter((x) => !(x.module === item.module && x.id === item.id)));
+      toast.success('Restored from Trash');
+    } catch (err) {
+      toast.error(err?.response?.data?.message || 'Failed to restore item.');
     } finally {
       setBusyKey('');
     }
@@ -53,8 +58,11 @@ export default function TrashPage() {
       );
       setConfirmTarget(null);
       setPassword('');
+      toast.success('Permanently deleted');
     } catch (err) {
-      setPasswordError(err?.response?.data?.message || 'Incorrect password.');
+      const msg = err?.response?.data?.message || 'Incorrect password.';
+      setPasswordError(msg);
+      toast.error(msg);
     } finally {
       setBusyKey('');
     }

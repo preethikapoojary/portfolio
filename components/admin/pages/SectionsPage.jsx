@@ -4,21 +4,34 @@ import { FiEye, FiEyeOff } from 'react-icons/fi';
 import { sectionsApi } from '@/lib/adminApi/endpoints';
 import ReorderableList from '@/components/admin/ui/ReorderableList';
 import IconTooltip from '@/components/admin/ui/IconTooltip';
+import { useAdminToast } from '@/context/AdminToastContext';
 
 export default function SectionsPage() {
   const [sections, setSections] = useState([]);
+  const toast = useAdminToast();
 
   const load = () => sectionsApi.list().then((res) => setSections(res.data));
   useEffect(() => { load(); }, []);
 
   const handleReorder = async (next) => {
     setSections(next); // optimistic
-    await sectionsApi.reorder(next.map((s, i) => ({ id: s._id, order: i })));
+    try {
+      await sectionsApi.reorder(next.map((s, i) => ({ id: s._id, order: i })));
+      toast.success('Section order updated');
+    } catch (err) {
+      toast.error(err?.response?.data?.message || 'Failed to reorder sections.');
+      load();
+    }
   };
 
   const toggleVisibility = async (section) => {
-    const res = await sectionsApi.toggleVisibility(section._id);
-    setSections((prev) => prev.map((s) => (s._id === section._id ? res.data : s)));
+    try {
+      const res = await sectionsApi.toggleVisibility(section._id);
+      setSections((prev) => prev.map((s) => (s._id === section._id ? res.data : s)));
+      toast.success('Section visibility updated');
+    } catch (err) {
+      toast.error(err?.response?.data?.message || 'Failed to update section visibility.');
+    }
   };
 
   return (

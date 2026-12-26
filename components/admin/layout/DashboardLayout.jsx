@@ -5,6 +5,7 @@ import { usePathname } from 'next/navigation';
 import { adminSubNavGroups } from '@/lib/adminConfig/moduleRegistry';
 import Sidebar from './Sidebar';
 import Topbar from './Topbar';
+import { AdminToastProvider } from '@/context/AdminToastContext';
 
 export default function DashboardLayout({ children }) {
   const pathname = usePathname();
@@ -15,7 +16,8 @@ export default function DashboardLayout({ children }) {
   );
 
   return (
-    <div className="admin-shell flex h-[100dvh] overflow-hidden bg-[#F6F4EF] text-[#22221F]">
+    <AdminToastProvider>
+      <div className="admin-shell flex h-[100dvh] overflow-hidden bg-[#F6F4EF] text-[#22221F]">
       <Sidebar open={sidebarOpen} onClose={() => setSidebarOpen(false)} />
       <div className="flex min-h-0 min-w-0 flex-1 flex-col overflow-hidden">
         <Topbar onMenuClick={() => setSidebarOpen(true)} />
@@ -43,6 +45,7 @@ export default function DashboardLayout({ children }) {
           {children}
         </main>
       </div>
-    </div>
+      </div>
+    </AdminToastProvider>
   );
 }

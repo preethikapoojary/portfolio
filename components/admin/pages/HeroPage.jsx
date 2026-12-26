@@ -3,12 +3,14 @@
 import { useEffect, useState } from 'react';
 import { settingsApi } from '@/lib/adminApi/endpoints';
 import ImageUploader from '@/components/admin/ui/ImageUploader';
+import { useAdminToast } from '@/context/AdminToastContext';
 
 export default function HeroPage() {
   const [settings, setSettings] = useState(null);
   const [saving, setSaving] = useState(false);
   const [savedNotice, setSavedNotice] = useState(false);
   const [error, setError] = useState('');
+  const toast = useAdminToast();
 
   useEffect(() => {
     settingsApi.get().then((res) => setSettings(res.data));
@@ -35,9 +37,12 @@ export default function HeroPage() {
       const res = await settingsApi.update(settings);
       setSettings(res.data);
       setSavedNotice(true);
+      toast.success('Hero section saved');
       setTimeout(() => setSavedNotice(false), 2500);
     } catch (err) {
-      setError(err?.response?.data?.message || 'Failed to save Hero section.');
+      const msg = err?.response?.data?.message || 'Failed to save Hero section.';
+      setError(msg);
+      toast.error(msg);
     } finally {
       setSaving(false);
     }

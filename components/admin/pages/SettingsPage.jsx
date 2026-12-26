@@ -2,6 +2,7 @@
 import { useEffect, useState } from 'react';
 import { settingsApi } from '@/lib/adminApi/endpoints';
 import { DEFAULT_PAGE_COPY } from '@/utils/pageCopy';
+import { useAdminToast } from '@/context/AdminToastContext';
 
 const HOME_SECTION_LABELS = [
   { key: 'projects', label: 'Home — Projects Section', hasSubtitle: true },
@@ -25,6 +26,7 @@ export default function SettingsPage() {
   const [settings, setSettings] = useState(null);
   const [saving, setSaving] = useState(false);
   const [savedNotice, setSavedNotice] = useState(false);
+  const toast = useAdminToast();
 
   useEffect(() => {
     settingsApi.get().then((res) => setSettings(res.data));
@@ -85,7 +87,10 @@ export default function SettingsPage() {
       const res = await settingsApi.update(settings);
       setSettings(res.data);
       setSavedNotice(true);
+      toast.success('Settings saved');
       setTimeout(() => setSavedNotice(false), 2500);
+    } catch (err) {
+      toast.error(err?.response?.data?.message || 'Failed to save settings.');
     } finally {
       setSaving(false);
     }
