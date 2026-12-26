@@ -35,6 +35,11 @@ function pickQuestions(pool, exclude = []) {
 
 export default function MoanaChatBox({ isFullScreen = false }) {
   const { settings } = useSettings();
+  const introText = settings?.seo?.moanaIntro || WELCOME_TEXT;
+  const clearText =
+    settings?.seo?.moanaClearText ||
+    "Conversation cleared. Feel free to ask about Preethika's projects, experience, or tech stack!";
+
   const questionPool = useMemo(() => {
     const custom = settings?.seo?.moanaQuestions;
     if (Array.isArray(custom) && custom.length > 0) {
@@ -44,8 +49,14 @@ export default function MoanaChatBox({ isFullScreen = false }) {
   }, [settings]);
 
   const [messages, setMessages] = useState([
-    { id: 'welcome', role: 'assistant', content: WELCOME_TEXT, sources: [] },
+    { id: 'welcome', role: 'assistant', content: introText, sources: [] },
   ]);
+
+  useEffect(() => {
+    setMessages((prev) =>
+      prev.map((m) => (m.id === 'welcome' ? { ...m, content: introText } : m))
+    );
+  }, [introText]);
   const [starterQuestions, setStarterQuestions] = useState([]);
   const [input, setInput] = useState('');
   const [loading, setLoading] = useState(false);
@@ -146,8 +157,7 @@ export default function MoanaChatBox({ isFullScreen = false }) {
       {
         id: 'welcome',
         role: 'assistant',
-        content:
-          "Conversation cleared. Feel free to ask about Preethika's projects, experience, or tech stack!",
+        content: clearText,
         sources: [],
       },
     ]);

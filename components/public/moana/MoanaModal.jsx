@@ -3,9 +3,14 @@
 import { useEffect } from 'react';
 import Link from 'next/link';
 import { FiMaximize2, FiX } from 'react-icons/fi';
+import { useSettings } from '@/context/SettingsContext';
 import MoanaChatBox from './MoanaChatBox';
 
+const DEFAULT_TAGLINE = 'Portfolio Copilot & Knowledge Navigator';
+
 export default function MoanaModal({ isOpen, onClose }) {
+  const { settings } = useSettings();
+  const tagline = settings?.seo?.moanaTagline || DEFAULT_TAGLINE;
   useEffect(() => {
     const handleKeyDown = (e) => {
       if (e.key === 'Escape' && isOpen) {
@@ -29,12 +34,7 @@ export default function MoanaModal({ isOpen, onClose }) {
   if (!isOpen) return null;
 
   return (
-    <div
-      className="moana-modal-backdrop"
-      onClick={(e) => {
-        if (e.target === e.currentTarget) onClose();
-      }}
-    >
+    <div className="moana-modal-backdrop">
       <div
         className="moana-modal-content"
         role="dialog"
@@ -47,12 +47,10 @@ export default function MoanaModal({ isOpen, onClose }) {
               ✨
             </div>
             <div>
-              <h2 id="moana-modal-title" className="moana-modal-heading">
+              <h2 id="moana-modal-title" className="moana-modal-heading font-display">
                 Moana
               </h2>
-              <span className="moana-modal-tagline">
-                Portfolio Copilot &amp; Knowledge Navigator
-              </span>
+              <span className="moana-modal-tagline">{tagline}</span>
             </div>
           </div>
 

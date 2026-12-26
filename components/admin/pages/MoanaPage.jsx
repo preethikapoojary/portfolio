@@ -23,6 +23,14 @@ const DEFAULT_MOANA_QUESTIONS = [
   'How can I contact Preethika?',
 ];
 
+const DEFAULT_MOANA_TAGLINE = 'Portfolio Copilot & Knowledge Navigator';
+const DEFAULT_MOANA_SUBTITLE =
+  "Ask anything about Preethika Poojary's projects, hackathons, internships, skills, research, or credentials.";
+const DEFAULT_MOANA_INTRO =
+  "Hi! I'm **Moana**, Preethika Poojary's portfolio AI assistant. Ask me anything about her projects, internships, hackathons, skills, certificates, or blog posts.";
+const DEFAULT_MOANA_CLEAR =
+  "Conversation cleared. Feel free to ask about Preethika's projects, experience, or tech stack!";
+
 const WEBHOOK_TABLES = [
   'about',
   'site_settings',
@@ -39,6 +47,13 @@ export default function MoanaPage() {
   const [settings, setSettings] = useState(null);
   const [questions, setQuestions] = useState(DEFAULT_MOANA_QUESTIONS);
   const [savingQuestions, setSavingQuestions] = useState(false);
+  const [copy, setCopy] = useState({
+    moanaTagline: DEFAULT_MOANA_TAGLINE,
+    moanaSubtitle: DEFAULT_MOANA_SUBTITLE,
+    moanaIntro: DEFAULT_MOANA_INTRO,
+    moanaClearText: DEFAULT_MOANA_CLEAR,
+  });
+  const [savingCopy, setSavingCopy] = useState(false);
   const toast = useAdminToast();
 
   useEffect(() => {
@@ -54,6 +69,12 @@ export default function MoanaPage() {
         if (Array.isArray(saved) && saved.length > 0) {
           setQuestions(saved);
         }
+        setCopy({
+          moanaTagline: s?.seo?.moanaTagline || DEFAULT_MOANA_TAGLINE,
+          moanaSubtitle: s?.seo?.moanaSubtitle || DEFAULT_MOANA_SUBTITLE,
+          moanaIntro: s?.seo?.moanaIntro || DEFAULT_MOANA_INTRO,
+          moanaClearText: s?.seo?.moanaClearText || DEFAULT_MOANA_CLEAR,
+        });
       }),
     ]);
   }, []);
@@ -95,6 +116,30 @@ export default function MoanaPage() {
       toast.error(err?.response?.data?.message || 'Failed to save Moana questions.');
     } finally {
       setSavingQuestions(false);
+    }
+  };
+
+  const handleSaveCopy = async (e) => {
+    e.preventDefault();
+    if (!settings) return;
+    setSavingCopy(true);
+    try {
+      const res = await settingsApi.update({
+        ...settings,
+        seo: {
+          ...(settings.seo || {}),
+          moanaTagline: copy.moanaTagline.trim() || DEFAULT_MOANA_TAGLINE,
+          moanaSubtitle: copy.moanaSubtitle.trim() || DEFAULT_MOANA_SUBTITLE,
+          moanaIntro: copy.moanaIntro.trim() || DEFAULT_MOANA_INTRO,
+          moanaClearText: copy.moanaClearText.trim() || DEFAULT_MOANA_CLEAR,
+        },
+      });
+      setSettings(res.data);
+      toast.success('Moana copy & intro messages saved');
+    } catch (err) {
+      toast.error(err?.response?.data?.message || 'Failed to save Moana copy.');
+    } finally {
+      setSavingCopy(false);
     }
   };
 
@@ -178,6 +223,76 @@ export default function MoanaPage() {
           </p>
         </div>
       </section>
+
+      {/* Moana Copy & Intro Lines Editor */}
+      <form onSubmit={handleSaveCopy} className="card space-y-4">
+        <div>
+          <h2 className="font-medium text-ink">Moana Copy &amp; Intro Lines</h2>
+          <p className="mt-1 text-xs text-muted">
+            Edit the tagline, full-screen subtitle, welcome greeting, and reset message shown to visitors.
+          </p>
+        </div>
+
+        <div className="grid gap-4 md:grid-cols-2">
+          <div>
+            <label className="mb-1.5 block text-xs font-medium text-ink">
+              Modal Tagline
+            </label>
+            <input
+              type="text"
+              className="input w-full"
+              value={copy.moanaTagline}
+              onChange={(e) => setCopy({ ...copy, moanaTagline: e.target.value })}
+            />
+          </div>
+          <div>
+            <label className="mb-1.5 block text-xs font-medium text-ink">
+              Full-Screen Page Subtitle (/moana)
+            </label>
+            <input
+              type="text"
+              className="input w-full"
+              value={copy.moanaSubtitle}
+              onChange={(e) => setCopy({ ...copy, moanaSubtitle: e.target.value })}
+            />
+          </div>
+        </div>
+
+        <div>
+          <label className="mb-1.5 block text-xs font-medium text-ink">
+            Welcome Greeting Message (supports **bold**)
+          </label>
+          <textarea
+            rows={2}
+            className="input w-full"
+            value={copy.moanaIntro}
+            onChange={(e) => setCopy({ ...copy, moanaIntro: e.target.value })}
+          />
+        </div>
+
+        <div>
+          <label className="mb-1.5 block text-xs font-medium text-ink">
+            Conversation Cleared Message
+          </label>
+          <input
+            type="text"
+            className="input w-full"
+            value={copy.moanaClearText}
+            onChange={(e) => setCopy({ ...copy, moanaClearText: e.target.value })}
+          />
+        </div>
+
+        <div className="flex justify-end border-t border-[#DCD9D1] pt-4">
+          <button
+            type="submit"
+            disabled={savingCopy}
+            className="btn-primary inline-flex items-center gap-1.5"
+          >
+            <FiSave size={14} />
+            {savingCopy ? 'Saving…' : 'Save Copy'}
+          </button>
+        </div>
+      </form>
 
       {/* Suggested Questions Editor */}
       <form onSubmit={handleSaveQuestions} className="card space-y-4">
