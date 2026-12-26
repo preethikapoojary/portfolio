@@ -8,6 +8,7 @@ import Navbar from '@/components/public/layout/Navbar';
 import Footer from '@/components/public/layout/Footer';
 import LoadingScreen from '@/components/public/layout/LoadingScreen';
 import AnalyticsTracker from '@/components/public/AnalyticsTracker';
+import PortfolioAssistant from '@/components/public/common/PortfolioAssistant';
 
 function PublicContent({ children }) {
   const { ready } = useSettings();
@@ -27,6 +28,7 @@ function PublicContent({ children }) {
       <Navbar />
       <main className="flex-1">{children}</main>
       <Footer />
+      <PortfolioAssistant />
     </div>
   );
 }

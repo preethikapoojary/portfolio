@@ -1,0 +1,474 @@
+import type { SupabaseClient } from "@supabase/supabase-js";
+import { sanitizePlainText } from "@/utils/validation";
+
+export interface RagChunkInput {
+  sourceKey: string;
+  sourceTable: string;
+  sourceId: string;
+  title: string;
+  url: string;
+  content: string;
+  metadata?: Record<string, any>;
+}
+
+const EMBED_DIM = 768;
+
+function stripHtml(html: string): string {
+  return String(html || "")
+    .replace(/<[^>]+>/g, " ")
+    .replace(/&amp;/g, "&")
+    .replace(/&lt;/g, "<")
+    .replace(/&gt;/g, ">")
+    .replace(/&quot;/g, '"')
+    .replace(/&#39;/g, "'")
+    .replace(/\s+/g, " ")
+    .trim();
+}
+
+/**
+ * Deterministic 768-dim local hashed embedding fallback so vector search works
+ * even when no external embedding API key is configured.
+ */
+function localHashedEmbedding(text: string): number[] {
+  const vec = new Array<number>(EMBED_DIM).fill(0);
+  const tokens = String(text || "")
+    .toLowerCase()
+    .replace(/[^a-z0-9\s]/g, " ")
+    .split(/\s+/)
+    .filter((t) => t.length >= 2);
+
+  const addFeature = (feat: string, weight: number) => {
+    let h = 2166136261;
+    for (let i = 0; i < feat.length; i += 1) {
+      h ^= feat.charCodeAt(i);
+      h = Math.imul(h, 16777619);
+    }
+    const idx = Math.abs(h) % EMBED_DIM;
+    const sign = (h & 1) === 0 ? 1 : -1;
+    vec[idx] += sign * weight;
+  };
+
+  for (let i = 0; i < tokens.length; i += 1) {
+    addFeature(tokens[i], 1.0);
+    if (i + 1 < tokens.length) {
+      addFeature(`${tokens[i]}_${tokens[i + 1]}`, 0.7);
+    }
+  }
+
+  let norm = 0;
+  for (let i = 0; i < EMBED_DIM; i += 1) norm += vec[i] * vec[i];
+  norm = Math.sqrt(norm) || 1;
+  for (let i = 0; i < EMBED_DIM; i += 1) vec[i] = Number((vec[i] / norm).toFixed(6));
+  return vec;
+}
+
+export async function generateEmbedding(text: string): Promise<number[]> {
+  const clean = String(text || "").trim().slice(0, 6000);
+  const geminiKey = process.env.GEMINI_API_KEY || process.env.GOOGLE_AI_API_KEY;
+
+  if (geminiKey && clean) {
+    try {
+      const res = await fetch(
+        `https://generativelanguage.googleapis.com/v1beta/models/text-embedding-004:embedContent?key=${encodeURIComponent(
+          geminiKey
+        )}`,
+        {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({
+            model: "models/text-embedding-004",
+            content: { parts: [{ text: clean }] },
+            outputDimensionality: EMBED_DIM,
+          }),
+        }
+      );
+      if (res.ok) {
+        const json = await res.json();
+        const values = json?.embedding?.values;
+        if (Array.isArray(values) && values.length === EMBED_DIM) {
+          return values;
+        }
+      }
+    } catch {
+      // Fall back to deterministic local vector
+    }
+  }
+
+  return localHashedEmbedding(clean);
+}
+
+export async function collectPortfolioChunks(
+  supabase: SupabaseClient
+): Promise<RagChunkInput[]> {
+  const [
+    aboutRes,
+    settingsRes,
+    projectsRes,
+    expRes,
+    certsRes,
+    blogsRes,
+    testimonialsRes,
+  ] = await Promise.all([
+    supabase.from("about").select("*").limit(1).maybeSingle(),
+    supabase.from("site_settings").select("*").limit(1).maybeSingle(),
+    supabase
+      .from("projects")
+      .select("*")
+      .eq("is_visible", true)
+      .eq("is_archived", false),
+    supabase
+      .from("experience")
+      .select("*")
+      .eq("is_visible", true)
+      .eq("is_archived", false),
+    supabase
+      .from("certificates")
+      .select("*")
+      .eq("is_visible", true)
+      .eq("is_archived", false),
+    supabase
+      .from("blog_posts")
+      .select("*")
+      .eq("status", "published")
+      .eq("is_archived", false),
+    supabase
+      .from("testimonials")
+      .select("*")
+      .eq("status", "approved")
+      .eq("is_visible", true)
+      .eq("is_archived", false),
+  ]);
+
+  const chunks: RagChunkInput[] = [];
+  const about = aboutRes.data;
+  const settings = settingsRes.data;
+
+  if (about) {
+    const eduList = Array.isArray(about.education) ? about.education : [];
+    const skillsList = Array.isArray(about.skills) ? about.skills : [];
+    const codingList = Array.isArray(about.coding_profiles) ? about.coding_profiles : [];
+
+    chunks.push({
+      sourceKey: "about:profile",
+      sourceTable: "about",
+      sourceId: String(about.id),
+      title: `${about.name || "Preethika Poojary"} — About & Profile`,
+      url: "/about",
+      content: [
+        `Name: ${about.name || "Preethika Poojary"}`,
+        about.title ? `Title: ${about.title}` : "",
+        settings?.hero?.headline ? `Hero Headline: ${settings.hero.headline}` : "",
+        about.location ? `Location: ${about.location}` : "",
+        about.email ? `Email: ${about.email}` : "",
+        about.about_me ? `About: ${about.about_me}` : "",
+        about.career_objective ? `Career Objective: ${about.career_objective}` : "",
+      ]
+        .filter(Boolean)
+        .join("\n"),
+    });
+
+    if (eduList.length > 0) {
+      chunks.push({
+        sourceKey: "about:education",
+        sourceTable: "about",
+        sourceId: String(about.id),
+        title: "Education & Academic Background",
+        url: "/about",
+        content: eduList
+          .map(
+            (e: any) =>
+              `${e.degree || ""} in ${e.field || ""} at ${e.institution || ""} (${e.grade || ""}) ${e.description || ""}`
+          )
+          .join("\n"),
+      });
+    }
+
+    if (skillsList.length > 0) {
+      chunks.push({
+        sourceKey: "about:skills",
+        sourceTable: "about",
+        sourceId: String(about.id),
+        title: "Technical Skills",
+        url: "/about",
+        content: `Skills: ${skillsList
+          .map((s: any) => `${s.name}${s.category ? ` (${s.category})` : ""}`)
+          .join(", ")}`,
+      });
+    }
+
+    if (codingList.length > 0) {
+      chunks.push({
+        sourceKey: "about:coding",
+        sourceTable: "about",
+        sourceId: String(about.id),
+        title: "Coding Profiles",
+        url: "/about",
+        content: codingList
+          .map((c: any) => `${c.platform}: ${c.username || ""} (${c.url || ""})`)
+          .join("\n"),
+      });
+    }
+  }
+
+  for (const p of projectsRes.data || []) {
+    chunks.push({
+      sourceKey: `projects:${p.id}`,
+      sourceTable: "projects",
+      sourceId: String(p.id),
+      title: `Project: ${p.title}`,
+      url: `/projects/${p.slug}`,
+      content: [
+        `Project: ${p.title}`,
+        `Category: ${p.category || "General"}`,
+        p.short_description ? `Summary: ${p.short_description}` : "",
+        p.long_description ? `Details: ${stripHtml(p.long_description).slice(0, 1800)}` : "",
+        Array.isArray(p.technologies) && p.technologies.length
+          ? `Technologies: ${p.technologies.join(", ")}`
+          : "",
+        p.github_url ? `GitHub: ${p.github_url}` : "",
+        p.live_demo_url ? `Live Demo: ${p.live_demo_url}` : "",
+      ]
+        .filter(Boolean)
+        .join("\n"),
+    });
+  }
+
+  for (const exp of expRes.data || []) {
+    const isAch = exp.entry_type === "achievement";
+    const label = exp.role || exp.title || exp.company;
+    chunks.push({
+      sourceKey: `experience:${exp.id}`,
+      sourceTable: "experience",
+      sourceId: String(exp.id),
+      title: `${isAch ? "Achievement" : "Experience"}: ${label}`,
+      url: isAch ? "/experience" : `/experience/${exp.slug}`,
+      content: [
+        `${isAch ? "Achievement" : "Experience"}: ${label}`,
+        exp.company ? `Organization: ${exp.company}` : "",
+        exp.location ? `Location: ${exp.location}` : "",
+        exp.description ? `Details: ${stripHtml(exp.description).slice(0, 1800)}` : "",
+        Array.isArray(exp.responsibilities) && exp.responsibilities.length
+          ? `Highlights: ${exp.responsibilities.join("; ")}`
+          : "",
+        Array.isArray(exp.technologies) && exp.technologies.length
+          ? `Technologies: ${exp.technologies.join(", ")}`
+          : "",
+      ]
+        .filter(Boolean)
+        .join("\n"),
+    });
+  }
+
+  for (const c of certsRes.data || []) {
+    chunks.push({
+      sourceKey: `certificates:${c.id}`,
+      sourceTable: "certificates",
+      sourceId: String(c.id),
+      title: `Certificate: ${c.title}`,
+      url: `/certificates/${c.slug}`,
+      content: [
+        `Certificate: ${c.title}`,
+        c.issuer ? `Issuer: ${c.issuer}` : "",
+        c.issue_date ? `Issue Date: ${String(c.issue_date).slice(0, 10)}` : "",
+        c.credential_url ? `Credential URL: ${c.credential_url}` : "",
+      ]
+        .filter(Boolean)
+        .join("\n"),
+    });
+  }
+
+  for (const b of blogsRes.data || []) {
+    chunks.push({
+      sourceKey: `blog:${b.id}`,
+      sourceTable: "blog_posts",
+      sourceId: String(b.id),
+      title: `Blog: ${b.title}`,
+      url: `/blog/${b.slug}`,
+      content: [
+        `Blog Article: ${b.title}`,
+        b.category ? `Category: ${b.category}` : "",
+        b.read_min ? `Read Time: ${b.read_min} min` : "",
+        b.excerpt ? `Excerpt: ${b.excerpt}` : "",
+        b.content ? `Content: ${stripHtml(b.content).slice(0, 2200)}` : "",
+        Array.isArray(b.tags) && b.tags.length ? `Tags: ${b.tags.join(", ")}` : "",
+      ]
+        .filter(Boolean)
+        .join("\n"),
+    });
+  }
+
+  for (const t of testimonialsRes.data || []) {
+    chunks.push({
+      sourceKey: `testimonials:${t.id}`,
+      sourceTable: "testimonials",
+      sourceId: String(t.id),
+      title: `Testimonial from ${t.name}`,
+      url: `/testimonials/${t.slug}`,
+      content: [
+        `Testimonial by ${t.name}${t.role ? ` (${t.role})` : ""}`,
+        t.message ? `"${t.message}"` : "",
+      ]
+        .filter(Boolean)
+        .join("\n"),
+    });
+  }
+
+  return chunks;
+}
+
+export async function syncAllPortfolioRag(supabase: SupabaseClient) {
+  const chunks = await collectPortfolioChunks(supabase);
+  const nowIso = new Date().toISOString();
+
+  const rows = await Promise.all(
+    chunks.map(async (chunk) => ({
+      source_key: chunk.sourceKey,
+      source_table: chunk.sourceTable,
+      source_id: chunk.sourceId,
+      title: chunk.title,
+      url: chunk.url,
+      content: chunk.content,
+      metadata: chunk.metadata || {},
+      embedding: await generateEmbedding(`${chunk.title}\n${chunk.content}`),
+      updated_at: nowIso,
+    }))
+  );
+
+  // Replace stale chunks cleanly
+  const { error: delErr } = await supabase
+    .from("rag_documents")
+    .delete()
+    .neq("source_key", "");
+  if (delErr) {
+    throw new Error(delErr.message);
+  }
+
+  if (rows.length > 0) {
+    const { error: insErr } = await supabase.from("rag_documents").insert(rows);
+    if (insErr) {
+      throw new Error(insErr.message);
+    }
+  }
+
+  return { count: rows.length, syncedAt: nowIso };
+}
+
+export async function queryPortfolioRag(
+  supabase: SupabaseClient,
+  rawQuestion: string
+) {
+  const question = sanitizePlainText(rawQuestion, 500);
+  if (!question) {
+    return { answer: "Please enter a question.", sources: [] };
+  }
+
+  const queryEmbedding = await generateEmbedding(question);
+
+  let matches: any[] = [];
+  const { data: rpcMatches } = await supabase.rpc("match_rag_documents", {
+    query_embedding: queryEmbedding,
+    match_threshold: 0.05,
+    match_count: 6,
+  });
+
+  if (Array.isArray(rpcMatches) && rpcMatches.length > 0) {
+    matches = rpcMatches;
+  } else {
+    // Keyword fallback if RPC returns empty
+    const keywords = question
+      .toLowerCase()
+      .split(/\s+/)
+      .filter((w) => w.length >= 3)
+      .slice(0, 4);
+    const { data: allDocs } = await supabase
+      .from("rag_documents")
+      .select("id, source_table, title, url, content")
+      .limit(40);
+    if (Array.isArray(allDocs)) {
+      matches = allDocs
+        .map((doc) => {
+          const hay = `${doc.title}\n${doc.content}`.toLowerCase();
+          const score = keywords.reduce((acc, k) => (hay.includes(k) ? acc + 1 : acc), 0);
+          return { ...doc, similarity: score };
+        })
+        .sort((a, b) => b.similarity - a.similarity)
+        .slice(0, 5);
+    }
+  }
+
+  const contextText = matches
+    .map(
+      (m, i) =>
+        `[${i + 1}] ${m.title} (${m.url || "/"})\n${String(m.content || "").slice(0, 1200)}`
+    )
+    .join("\n\n");
+
+  const sources = Array.from(
+    new Map(
+      matches
+        .filter((m) => m?.title && m?.url)
+        .map((m) => [m.url, { title: m.title, url: m.url }])
+    ).values()
+  ).slice(0, 4);
+
+  const geminiKey = process.env.GEMINI_API_KEY || process.env.GOOGLE_AI_API_KEY;
+  if (geminiKey && contextText) {
+    for (const model of ["gemini-2.5-flash", "gemini-2.0-flash"]) {
+      try {
+        const res = await fetch(
+          `https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent?key=${encodeURIComponent(
+            geminiKey
+          )}`,
+          {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({
+              contents: [
+                {
+                  role: "user",
+                  parts: [
+                    {
+                      text: `You are Preethika Poojary's concise, helpful Portfolio AI Assistant. Answer the visitor's question strictly using the retrieved portfolio context below. If something is not in the context, say so honestly and suggest checking the relevant portfolio page or contacting Preethika.\n\nContext:\n${contextText}\n\nQuestion: ${question}`,
+                    },
+                  ],
+                },
+              ],
+              generationConfig: { temperature: 0.3, maxOutputTokens: 450 },
+            }),
+          }
+        );
+        if (res.ok) {
+          const json = await res.json();
+          const text = json?.candidates?.[0]?.content?.parts?.[0]?.text?.trim();
+          if (text) {
+            return { answer: text, sources };
+          }
+        }
+      } catch {
+        // Try next model or fallback
+      }
+    }
+  }
+
+  if (matches.length === 0) {
+    return {
+      answer:
+        "I couldn't find indexed portfolio details yet. Please ask the admin to click 'Sync Now' in the Admin Dashboard, or browse Projects, Experience, and About directly.",
+      sources: [],
+    };
+  }
+
+  // Deterministic grounded summary when GEMINI_API_KEY is not configured
+  const summaryLines = matches.slice(0, 3).map((m) => {
+    const snippet = String(m.content || "")
+      .split("\n")
+      .slice(0, 3)
+      .join(" · ");
+    return `• ${m.title}: ${snippet.slice(0, 220)}${snippet.length > 220 ? "…" : ""}`;
+  });
+
+  return {
+    answer: `Here is what I found in Preethika's portfolio:\n\n${summaryLines.join("\n")}`,
+    sources,
+  };
+}

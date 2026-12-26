@@ -4,6 +4,7 @@
 -- 11 clean tables matching the public site & Admin Panel structure.
 
 create extension if not exists "pgcrypto";
+create extension if not exists "vector";
 
 -- ------------------------------------------------------------------------------
 -- 1. Admin Users & Helper Function
@@ -440,3 +441,61 @@ from public.projects
 where coalesce(trim(category), '') <> ''
 group by trim(category)
 on conflict (name) do nothing;
+
+-- 6. RAG Vector Knowledge Base (pgvector)
+create table if not exists public.rag_documents (
+  id uuid primary key default gen_random_uuid(),
+  source_key text not null unique,
+  source_table text not null,
+  source_id text not null,
+  title text not null,
+  url text not null default '/',
+  content text not null,
+  metadata jsonb not null default '{}'::jsonb,
+  embedding vector(768) not null,
+  updated_at timestamptz not null default now()
+);
+
+create index if not exists rag_documents_embedding_idx
+  on public.rag_documents using hnsw (embedding vector_cosine_ops);
+
+alter table public.rag_documents enable row level security;
+
+drop policy if exists "Public read rag_documents" on public.rag_documents;
+create policy "Public read rag_documents"
+  on public.rag_documents for select
+  using (true);
+
+drop policy if exists "Admin all rag_documents" on public.rag_documents;
+create policy "Admin all rag_documents"
+  on public.rag_documents for all
+  using (public.is_admin());
+
+create or replace function public.match_rag_documents(
+  query_embedding vector(768),
+  match_threshold float default 0.1,
+  match_count int default 6
+)
+returns table (
+  id uuid,
+  source_table text,
+  title text,
+  url text,
+  content text,
+  similarity float
+)
+language sql
+stable
+as $$
+  select
+    r.id,
+    r.source_table,
+    r.title,
+    r.url,
+    r.content,
+    1 - (r.embedding <=> query_embedding) as similarity
+  from public.rag_documents r
+  where 1 - (r.embedding <=> query_embedding) > match_threshold
+  order by r.embedding <=> query_embedding
+  limit match_count;
+$$;

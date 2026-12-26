@@ -4,24 +4,48 @@ import Link from 'next/link';
 import {
   FiAward,
   FiBriefcase,
+  FiCpu,
   FiEdit,
   FiFileText,
   FiMail,
   FiMessageSquare,
   FiPlus,
+  FiRefreshCw,
 } from 'react-icons/fi';
 import { dashboardApi } from '@/lib/adminApi/endpoints';
+import axiosClient from '@/lib/adminApi/axiosClient';
+import { useAdminToast } from '@/context/AdminToastContext';
 
 export default function Dashboard() {
   const [stats, setStats] = useState(null);
   const [loading, setLoading] = useState(true);
+  const [ragStatus, setRagStatus] = useState({ count: 0, lastSyncedAt: null });
+  const [syncingRag, setSyncingRag] = useState(false);
+  const toast = useAdminToast();
 
   useEffect(() => {
-    dashboardApi
-      .stats()
-      .then((res) => setStats(res.data))
-      .finally(() => setLoading(false));
+    Promise.all([
+      dashboardApi.stats().then((res) => setStats(res.data)),
+      axiosClient
+        .get('/admin/rag/sync')
+        .then((res) => setRagStatus(res.data?.data || { count: 0, lastSyncedAt: null }))
+        .catch(() => {}),
+    ]).finally(() => setLoading(false));
   }, []);
+
+  const handleSyncRag = async () => {
+    setSyncingRag(true);
+    try {
+      const res = await axiosClient.post('/admin/rag/sync');
+      const data = res.data?.data;
+      setRagStatus({ count: data?.count ?? 0, lastSyncedAt: data?.syncedAt || new Date().toISOString() });
+      toast.success(`RAG synced (${data?.count ?? 0} chunks indexed)`);
+    } catch (err) {
+      toast.error(err?.response?.data?.message || 'Failed to sync RAG knowledge base.');
+    } finally {
+      setSyncingRag(false);
+    }
+  };
 
   if (loading) return <p className="text-muted">Loading overview…</p>;
 
@@ -138,6 +162,36 @@ export default function Dashboard() {
             </Link>
           </div>
         </div>
+      </div>
+
+      {/* RAG AI Knowledge Base Sync Card */}
+      <div className="card flex flex-wrap items-center justify-between gap-4">
+        <div className="flex items-start gap-3">
+          <div className="mt-0.5 flex h-9 w-9 shrink-0 items-center justify-center border border-[#DCD9D1] bg-[#E9E5DC]/50 text-[#22221F]">
+            <FiCpu size={17} />
+          </div>
+          <div>
+            <h2 className="text-base font-semibold text-ink">
+              AI Knowledge Base (Supabase RAG)
+            </h2>
+            <p className="mt-0.5 text-xs text-muted">
+              {ragStatus.count} indexed chunks
+              {ragStatus.lastSyncedAt
+                ? ` · Last synced ${new Date(ragStatus.lastSyncedAt).toLocaleString()}`
+                : ' · Not synced yet'}
+            </p>
+          </div>
+        </div>
+
+        <button
+          type="button"
+          onClick={handleSyncRag}
+          disabled={syncingRag}
+          className="btn-primary inline-flex items-center gap-2 disabled:opacity-60"
+        >
+          <FiRefreshCw size={14} className={syncingRag ? 'animate-spin' : ''} />
+          {syncingRag ? 'Syncing…' : 'Sync Now'}
+        </button>
       </div>
     </div>
   );

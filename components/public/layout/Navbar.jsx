@@ -223,32 +223,43 @@ export default function Navbar() {
           </div>
         </nav>
 
-        {/* Smooth 3-Line to X Animated Hamburger Button */}
-        <button
-          ref={menuBtnRef}
-          type="button"
-          onClick={() => setMobileOpen((o) => !o)}
-          aria-label={mobileOpen ? 'Close navigation menu' : 'Open navigation menu'}
-          aria-expanded={mobileOpen}
-          aria-controls="mobile-floating-nav"
-          className="relative z-50 flex h-9 w-9 flex-col items-center justify-center focus:outline-none focus-visible:ring-1 focus-visible:ring-[#85806D] md:hidden"
-        >
-          <span
-            className={`block h-[1.5px] w-5 bg-current text-[#22221F] transition-all duration-300 ease-in-out ${
-              mobileOpen ? 'translate-y-[1.5px] rotate-45' : '-translate-y-1.5'
-            }`}
-          />
-          <span
-            className={`block h-[1.5px] w-5 bg-current text-[#22221F] transition-all duration-300 ease-in-out ${
-              mobileOpen ? 'opacity-0' : 'opacity-100'
-            }`}
-          />
-          <span
-            className={`block h-[1.5px] w-5 bg-current text-[#22221F] transition-all duration-300 ease-in-out ${
-              mobileOpen ? '-translate-y-[1.5px] -rotate-45' : 'translate-y-1.5'
-            }`}
-          />
-        </button>
+        {/* Mobile Theme Toggle (outside hamburger) + Animated Hamburger Button */}
+        <div className="flex items-center gap-1.5 md:hidden">
+          <button
+            type="button"
+            onClick={toggle}
+            aria-label={mode === 'dark' ? 'Switch to light theme' : 'Switch to dark theme'}
+            className="flex h-9 w-9 items-center justify-center p-1.5 text-[#89877F] transition-colors hover:text-[#22221F]"
+          >
+            {mode === 'dark' ? <FiSun size={16} /> : <FiMoon size={16} />}
+          </button>
+
+          <button
+            ref={menuBtnRef}
+            type="button"
+            onClick={() => setMobileOpen((o) => !o)}
+            aria-label={mobileOpen ? 'Close navigation menu' : 'Open navigation menu'}
+            aria-expanded={mobileOpen}
+            aria-controls="mobile-floating-nav"
+            className="relative z-50 flex h-9 w-9 flex-col items-center justify-center focus:outline-none focus-visible:ring-1 focus-visible:ring-[#85806D]"
+          >
+            <span
+              className={`block h-[1.5px] w-5 bg-current text-[#22221F] transition-all duration-300 ease-in-out ${
+                mobileOpen ? 'translate-y-[1.5px] rotate-45' : '-translate-y-1.5'
+              }`}
+            />
+            <span
+              className={`block h-[1.5px] w-5 bg-current text-[#22221F] transition-all duration-300 ease-in-out ${
+                mobileOpen ? 'opacity-0' : 'opacity-100'
+              }`}
+            />
+            <span
+              className={`block h-[1.5px] w-5 bg-current text-[#22221F] transition-all duration-300 ease-in-out ${
+                mobileOpen ? '-translate-y-[1.5px] -rotate-45' : 'translate-y-1.5'
+              }`}
+            />
+          </button>
+        </div>
       </div>
 
       {/* Compact Floating Dropdown Menu */}
@@ -282,20 +293,6 @@ export default function Navbar() {
               </Link>
             );
           })}
-
-          <button
-            type="button"
-            tabIndex={mobileOpen ? 0 : -1}
-            onClick={(e) => {
-              e.stopPropagation();
-              setMobileOpen(false);
-              toggle();
-            }}
-            aria-label={mode === 'dark' ? 'Switch to light theme' : 'Switch to dark theme'}
-            className="mt-1 p-2 text-[#22221F] transition-colors hover:text-[#85806D]"
-          >
-            {mode === 'dark' ? <FiSun size={16} /> : <FiMoon size={16} />}
-          </button>
         </div>
       </nav>
     </header>
