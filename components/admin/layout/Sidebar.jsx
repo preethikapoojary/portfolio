@@ -41,7 +41,7 @@ export default function Sidebar({ open = false, onClose = () => {} }) {
           </button>
         </div>
 
-        <nav className="flex-1 space-y-0.5 overflow-y-auto [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
+        <nav className="flex-1 space-y-1 overflow-y-auto [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
           {moduleRegistry.map(({ key, label, icon: Icon, path, matchPaths, status }) => {
             const paths = matchPaths || [path];
             const isActive = paths.some((p) =>
@@ -52,7 +52,7 @@ export default function Sidebar({ open = false, onClose = () => {} }) {
                 key={key}
                 href={path}
                 onClick={onClose}
-                className={`flex items-center justify-between border-l-2 px-3 py-1.5 text-[14px] transition-colors ${
+                className={`flex items-center justify-between border-l-2 px-3 py-2 text-[14.5px] transition-colors ${
                   isActive
                     ? 'border-[#22221F] bg-[#E9E5DC]/60 font-medium text-[#22221F]'
                     : 'border-transparent text-[#89877F] hover:bg-[#E9E5DC]/40 hover:text-[#22221F]'
