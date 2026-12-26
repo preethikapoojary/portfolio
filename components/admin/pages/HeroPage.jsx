@@ -132,9 +132,9 @@ export default function HeroPage() {
 
         <section className="card space-y-4">
           <div>
-            <h2 className="font-medium">Hero Photo (Optional Override)</h2>
+            <h2 className="font-medium">Hero Photo</h2>
             <p className="mt-1 text-xs text-muted">
-              Leave empty to automatically use your Profile Photo from About → Profile.
+              Dedicated image for the Hero section on the home page (independent from About Photo). If empty, falls back to your About Photo.
             </p>
           </div>
           <ImageUploader

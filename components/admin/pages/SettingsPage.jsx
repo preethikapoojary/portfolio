@@ -4,7 +4,6 @@ import { settingsApi } from '@/lib/adminApi/endpoints';
 import { DEFAULT_PAGE_COPY } from '@/utils/pageCopy';
 
 const HOME_SECTION_LABELS = [
-  { key: 'about', label: 'Home — About Section', hasSubtitle: true },
   { key: 'projects', label: 'Home — Projects Section', hasSubtitle: true },
   { key: 'experience', label: 'Home — Experience Section', hasSubtitle: true },
   { key: 'certificates', label: 'Home — Certificates Section', hasSubtitle: true },
@@ -14,7 +13,6 @@ const HOME_SECTION_LABELS = [
 ];
 
 const PAGE_LABELS = [
-  { key: 'about', label: '/about Page Header' },
   { key: 'projects', label: '/projects Page Header' },
   { key: 'experience', label: '/experience Page Header' },
   { key: 'certificates', label: '/certificates Page Header' },
@@ -36,8 +34,6 @@ export default function SettingsPage() {
 
   const setTheme = (key) => (e) =>
     setSettings({ ...settings, theme: { ...settings.theme, [key]: e.target.value } });
-  const setHero = (key) => (e) =>
-    setSettings({ ...settings, hero: { ...settings.hero, [key]: e.target.value } });
 
   const pageCopy = settings?.seo?.pageCopy || {};
 
@@ -125,28 +121,6 @@ export default function SettingsPage() {
                 <option key={f} value={f}>{f}</option>
               ))}
             </select>
-          </div>
-        </section>
-
-        <section className="card space-y-4">
-          <h2 className="font-medium">Hero section</h2>
-          <div>
-            <label className="label">Headline</label>
-            <input className="input" value={settings.hero?.headline || ''} onChange={setHero('headline')} />
-          </div>
-          <div>
-            <label className="label">Subheadline</label>
-            <textarea className="input" rows={2} value={settings.hero?.subheadline || ''} onChange={setHero('subheadline')} />
-          </div>
-          <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
-            <div>
-              <label className="label">CTA Text</label>
-              <input className="input" value={settings.hero?.ctaText || ''} onChange={setHero('ctaText')} />
-            </div>
-            <div>
-              <label className="label">CTA Link</label>
-              <input className="input" value={settings.hero?.ctaLink || ''} onChange={setHero('ctaLink')} />
-            </div>
           </div>
         </section>
 

@@ -1,8 +1,9 @@
 'use client';
 import { useEffect, useState } from 'react';
 import { FiPlus, FiTrash2, FiArrowUp, FiArrowDown } from 'react-icons/fi';
-import { profileApi } from '@/lib/adminApi/endpoints';
+import { profileApi, settingsApi } from '@/lib/adminApi/endpoints';
 import ImageUploader from '@/components/admin/ui/ImageUploader';
+import { DEFAULT_PAGE_COPY } from '@/utils/pageCopy';
 
 // Must match ICON_TYPE_OPTIONS in frontend-public/src/utils/socialLinks.js
 // exactly, by value. There is no "auto-detect" option anymore — the chosen
@@ -33,12 +34,16 @@ function getIconType(icon) {
 
 export default function ProfilePage() {
   const [profile, setProfile] = useState(null);
+  const [settings, setSettings] = useState(null);
   const [saving, setSaving] = useState(false);
   const [savedAt, setSavedAt] = useState(null);
   const [error, setError] = useState('');
 
   useEffect(() => {
-    profileApi.get().then((res) => setProfile(res.data));
+    Promise.all([profileApi.get(), settingsApi.get()]).then(([pRes, sRes]) => {
+      setProfile(pRes.data);
+      setSettings(sRes.data);
+    });
   }, []);
 
   const save = async (e) => {
@@ -46,8 +51,12 @@ export default function ProfilePage() {
     setSaving(true);
     setError('');
     try {
-      const res = await profileApi.update(profile);
-      setProfile(res.data);
+      const [pRes, sRes] = await Promise.all([
+        profileApi.update(profile),
+        settings ? settingsApi.update(settings) : Promise.resolve(null),
+      ]);
+      setProfile(pRes.data);
+      if (sRes?.data) setSettings(sRes.data);
       setSavedAt(new Date());
     } catch (err) {
       setError(err?.response?.data?.message || 'Failed to save profile changes.');
@@ -56,7 +65,36 @@ export default function ProfilePage() {
     }
   };
 
-  if (!profile) return <p className="text-muted">Loading…</p>;
+  if (!profile || !settings) return <p className="text-muted">Loading…</p>;
+
+  const pageCopy = settings?.seo?.pageCopy || {};
+  const homeAbout = {
+    ...(DEFAULT_PAGE_COPY.home.about || {}),
+    ...(pageCopy.home?.about || {}),
+  };
+  const pageAbout = {
+    ...(DEFAULT_PAGE_COPY.pages.about || {}),
+    ...(pageCopy.pages?.about || {}),
+  };
+
+  const setAboutCopy = (scope, field, value) => {
+    setSettings({
+      ...settings,
+      seo: {
+        ...(settings.seo || {}),
+        pageCopy: {
+          ...pageCopy,
+          [scope]: {
+            ...(pageCopy[scope] || {}),
+            about: {
+              ...(scope === 'home' ? homeAbout : pageAbout),
+              [field]: value,
+            },
+          },
+        },
+      },
+    });
+  };
 
   const set = (key) => (e) => setProfile({ ...profile, [key]: e.target.value });
 
@@ -86,19 +124,86 @@ export default function ProfilePage() {
 
   return (
     <div className="space-y-6">
-      <h1 className="text-xl font-semibold">Profile</h1>
+      <div>
+        <h1 className="text-xl font-semibold">About</h1>
+        <p className="text-sm text-muted">
+          Manage the About section on the home page and the /about page.
+        </p>
+      </div>
 
       <form onSubmit={save} className="space-y-6">
         <section className="card space-y-4">
-          <h2 className="font-medium">Photos</h2>
+          <div>
+            <h2 className="font-medium">About Photo</h2>
+            <p className="mt-1 text-xs text-muted">
+              Displayed on the /about page (independent from Hero Photo).
+            </p>
+          </div>
           <div className="flex flex-wrap gap-8">
-            <div>
-              <label className="label">Profile Photo</label>
+            <div className="w-full max-w-xl">
               <ImageUploader
                 value={profile.profilePhoto}
                 onChange={(media) => setProfile({ ...profile, profilePhoto: media || {} })}
                 folder="portfolio/profile"
               />
+            </div>
+          </div>
+        </section>
+
+        <section className="card space-y-4">
+          <h2 className="font-medium">About Section Headings (Home &amp; /about Page)</h2>
+          <div className="grid gap-4 sm:grid-cols-2">
+            <div className="space-y-2.5 border border-[#DCD9D1] bg-[#E9E5DC]/20 p-3.5">
+              <p className="text-xs font-semibold uppercase tracking-[0.12em] text-[#89877F]">
+                Home — About Section
+              </p>
+              <div>
+                <label className="label">Title</label>
+                <input
+                  className="input"
+                  value={homeAbout.title || ''}
+                  onChange={(e) => setAboutCopy('home', 'title', e.target.value)}
+                />
+              </div>
+              <div>
+                <label className="label">Subtitle</label>
+                <input
+                  className="input"
+                  value={homeAbout.subtitle || ''}
+                  onChange={(e) => setAboutCopy('home', 'subtitle', e.target.value)}
+                />
+              </div>
+            </div>
+
+            <div className="space-y-2.5 border border-[#DCD9D1] bg-[#E9E5DC]/20 p-3.5">
+              <p className="text-xs font-semibold uppercase tracking-[0.12em] text-[#89877F]">
+                /about Page Header
+              </p>
+              <div>
+                <label className="label">Eyebrow</label>
+                <input
+                  className="input"
+                  value={pageAbout.eyebrow || ''}
+                  onChange={(e) => setAboutCopy('pages', 'eyebrow', e.target.value)}
+                />
+              </div>
+              <div>
+                <label className="label">Title</label>
+                <input
+                  className="input"
+                  value={pageAbout.title || ''}
+                  onChange={(e) => setAboutCopy('pages', 'title', e.target.value)}
+                />
+              </div>
+              <div>
+                <label className="label">Description</label>
+                <textarea
+                  className="input"
+                  rows={2}
+                  value={pageAbout.description || ''}
+                  onChange={(e) => setAboutCopy('pages', 'description', e.target.value)}
+                />
+              </div>
             </div>
           </div>
         </section>
