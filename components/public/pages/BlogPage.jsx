@@ -1,11 +1,13 @@
 'use client';
 
+import { useState } from 'react';
 import Link from 'next/link';
 import { FiArrowRight } from 'react-icons/fi';
 import { useFetch } from '@/hooks/useFetch';
 import api from '@/api/endpoints';
 import PageHeader from '@/components/public/common/PageHeader';
 import ShareMenu from '@/components/public/common/ShareMenu';
+import SortAndShareBar, { sortByCuratedOrDate } from '@/components/public/common/SortAndShareBar';
 import { useSettings } from '@/context/SettingsContext';
 import { getPageCopy } from '@/utils/pageCopy';
 
@@ -13,18 +15,32 @@ export default function BlogPage() {
   const { settings } = useSettings();
   const copy = getPageCopy(settings, 'blog');
   const { data: posts, loading } = useFetch(() => api.getBlogPosts(), []);
+  const [sortBy, setSortBy] = useState('curated');
+  const sortedPosts = sortByCuratedOrDate(
+    posts,
+    sortBy,
+    (p) => p.publishedAt || p.createdAt
+  );
 
   return (
     <div className="mx-auto max-w-6xl px-6 pb-20 sm:px-8">
       <PageHeader
         eyebrow={copy.eyebrow}
-        title={!loading && posts ? `${copy.title} (${posts.length})` : copy.title}
+        title={!loading && posts ? `${copy.title} (${sortedPosts.length})` : copy.title}
         description={copy.description}
+      />
+
+      <SortAndShareBar
+        id="blog-sort"
+        sortBy={sortBy}
+        onSortChange={setSortBy}
+        sharePath="/blog"
+        shareTitle={copy.title || 'My Blogs'}
       />
 
       {loading ? (
         <p className="py-12 text-sm text-[#89877F]">Loading blogs…</p>
-      ) : !posts?.length ? (
+      ) : !sortedPosts.length ? (
         <div className="py-16">
           <p className="font-display text-2xl text-[#22221F]">No blogs published yet.</p>
           <p className="mt-2 text-sm text-[#89877F]">
@@ -33,7 +49,7 @@ export default function BlogPage() {
         </div>
       ) : (
         <div className="divide-y divide-[#DCD9D1] py-6">
-          {posts.map((post) => (
+          {sortedPosts.map((post) => (
             <Link
               key={post._id}
               href={`/blog/${post.slug}`}
