@@ -4,8 +4,9 @@ import { useCallback, useEffect, useRef, useState } from 'react';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { Turnstile } from '@marsidev/react-turnstile';
-import { FiArrowLeft, FiLock } from 'react-icons/fi';
+import { FiArrowLeft, FiLock, FiMoon, FiSun } from 'react-icons/fi';
 import { useAuth } from '@/context/AdminAuthContext';
+import { useTheme } from '@/context/ThemeContext';
 
 const turnstileSiteKey = process.env.NEXT_PUBLIC_TURNSTILE_SITE_KEY;
 
@@ -18,6 +19,7 @@ function formatCountdown(sec) {
 
 export default function Login() {
   const { login, isAuthenticated, loading: authLoading } = useAuth();
+  const { mode, toggle } = useTheme();
   const router = useRouter();
   const [form, setForm] = useState({ email: '', password: '' });
   const [error, setError] = useState('');
@@ -107,12 +109,28 @@ export default function Login() {
   return (
     <div className="admin-shell flex min-h-screen flex-col items-center justify-center bg-[#F6F4EF] px-6 text-[#22221F]">
       <div className="w-full max-w-md">
-        <Link
-          href="/"
-          className="mb-6 inline-flex items-center gap-2 text-xs font-medium uppercase tracking-[0.14em] text-[#89877F] transition-colors hover:text-[#22221F]"
-        >
-          <FiArrowLeft size={13} /> Back to Portfolio
-        </Link>
+        <div className="mb-6 flex items-center justify-between">
+          <span className="font-display text-xl font-medium tracking-tight text-[#22221F]">
+            Preethika Poojary
+          </span>
+
+          <div className="group relative">
+            <button
+              type="button"
+              onClick={toggle}
+              className="flex h-8 w-8 items-center justify-center rounded-full border border-[#DCD9D1] text-[#89877F] transition-colors hover:border-[#22221F] hover:text-[#22221F]"
+              aria-label={mode === 'dark' ? 'Switch to light theme (Ctrl+Alt+L)' : 'Switch to dark theme (Ctrl+Alt+L)'}
+            >
+              {mode === 'dark' ? <FiSun size={15} /> : <FiMoon size={15} />}
+            </button>
+            <span
+              role="tooltip"
+              className="pointer-events-none absolute right-0 top-full z-50 mt-2 whitespace-nowrap border border-[#DCD9D1] bg-[#F6F4EF] px-2.5 py-1 text-[11px] font-medium text-[#22221F] opacity-0 shadow-sm transition-opacity duration-150 group-hover:opacity-100"
+            >
+              {mode === 'dark' ? 'Light mode' : 'Dark mode'} · Ctrl+Alt+L
+            </span>
+          </div>
+        </div>
 
         <form onSubmit={submit} className="border border-[#DCD9D1] bg-[#E9E5DC]/30 p-8 sm:p-10">
           <p className="mb-2 text-[11px] font-medium uppercase tracking-[0.18em] text-[#89877F]">
@@ -193,6 +211,15 @@ export default function Login() {
                 ? 'Signing in…'
                 : 'Sign In'}
           </button>
+
+          <div className="mt-6 text-center">
+            <Link
+              href="/"
+              className="inline-flex items-center gap-2 text-xs font-medium uppercase tracking-[0.14em] text-[#89877F] transition-colors hover:text-[#22221F]"
+            >
+              <FiArrowLeft size={13} /> Back to Portfolio
+            </Link>
+          </div>
         </form>
       </div>
     </div>

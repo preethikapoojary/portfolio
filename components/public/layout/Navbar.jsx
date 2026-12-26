@@ -81,11 +81,6 @@ export default function Navbar() {
     };
 
     const onKeyDown = (e) => {
-      if (e.ctrlKey && e.altKey && e.key.toLowerCase() === 'l') {
-        e.preventDefault();
-        toggle();
-        return;
-      }
       if (e.key === 'Escape' && mobileOpen) {
         setMobileOpen(false);
         menuBtnRef.current?.focus();

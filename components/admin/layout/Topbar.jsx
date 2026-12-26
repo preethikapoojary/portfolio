@@ -1,5 +1,4 @@
 'use client';
-import { useEffect } from 'react';
 import { FiMenu, FiMoon, FiSun } from 'react-icons/fi';
 import { useAuth } from '@/context/AdminAuthContext';
 import { useTheme } from '@/context/ThemeContext';
@@ -7,17 +6,6 @@ import { useTheme } from '@/context/ThemeContext';
 export default function Topbar({ onMenuClick = () => {} }) {
   const { admin } = useAuth();
   const { mode, toggle } = useTheme();
-
-  useEffect(() => {
-    const onKeyDown = (e) => {
-      if (e.ctrlKey && e.altKey && e.key.toLowerCase() === 'l') {
-        e.preventDefault();
-        toggle();
-      }
-    };
-    window.addEventListener('keydown', onKeyDown);
-    return () => window.removeEventListener('keydown', onKeyDown);
-  }, [toggle]);
 
   return (
     <header className="flex h-16 items-center justify-between border-b border-[#DCD9D1] bg-[#F6F4EF] px-4 sm:px-6">

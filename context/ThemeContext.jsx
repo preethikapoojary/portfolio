@@ -25,6 +25,17 @@ export function ThemeProvider({ children }) {
 
   const toggle = () => setMode((m) => (m === 'dark' ? 'light' : 'dark'));
 
+  useEffect(() => {
+    const onKeyDown = (e) => {
+      if (e.key?.toLowerCase() === 'l' && e.ctrlKey && (e.altKey || e.metaKey)) {
+        e.preventDefault();
+        setMode((m) => (m === 'dark' ? 'light' : 'dark'));
+      }
+    };
+    window.addEventListener('keydown', onKeyDown);
+    return () => window.removeEventListener('keydown', onKeyDown);
+  }, []);
+
   return (
     <ThemeContext.Provider value={{ mode, toggle }}>
       {children}
