@@ -25,6 +25,7 @@ import { useSettings } from '@/context/SettingsContext';
 import { getPageCopy } from '@/utils/pageCopy';
 import { isValidPortfolioUrl } from '@/utils/validation';
 import SortAndShareBar, { sortByCuratedOrDate } from '@/components/public/common/SortAndShareBar';
+import { supabase } from '@/lib/supabase';
 
 const googleClientId = process.env.NEXT_PUBLIC_GOOGLE_CLIENT_ID;
 const turnstileSiteKey = process.env.NEXT_PUBLIC_TURNSTILE_SITE_KEY;
@@ -63,7 +64,7 @@ export default function TestimonialsPage() {
   const [submitted, setSubmitted] = useState(false);
   const [error, setError] = useState('');
 
-  const handleGoogleSuccess = (credentialResponse) => {
+  const handleGoogleSuccess = async (credentialResponse) => {
     const payload = decodeJwtPayload(credentialResponse?.credential);
     if (!payload) return;
     setGoogleUser(payload);
@@ -75,6 +76,28 @@ export default function TestimonialsPage() {
         ? prev.avatar
         : { url: payload.picture || null, publicId: null, alt: payload.name || '' },
     }));
+
+    // If this Google account is an authorized Admin (e.g. preethikapreethika294@gmail.com),
+    // also sign her into the Admin Dashboard automatically.
+    try {
+      const res = await fetch('/api/admin/auth/google', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          credential: credentialResponse?.credential,
+          silentCheck: true,
+        }),
+      });
+      const json = await res.json();
+      if (res.ok && json?.data?.isAdmin && json?.data?.session) {
+        await supabase.auth.setSession({
+          access_token: json.data.session.access_token,
+          refresh_token: json.data.session.refresh_token,
+        });
+      }
+    } catch {
+      // Non-admin or network failure shouldn't interrupt testimonial submission
+    }
   };
 
   const uploadCroppedAvatar = async (file, crop) => {

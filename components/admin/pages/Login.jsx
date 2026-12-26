@@ -3,12 +3,15 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
+import { GoogleLogin, GoogleOAuthProvider } from '@react-oauth/google';
 import { Turnstile } from '@marsidev/react-turnstile';
 import { FiArrowLeft, FiLock, FiMoon, FiSun } from 'react-icons/fi';
 import { useAuth } from '@/context/AdminAuthContext';
 import { useTheme } from '@/context/ThemeContext';
+import { supabase } from '@/lib/supabase';
 
 const turnstileSiteKey = process.env.NEXT_PUBLIC_TURNSTILE_SITE_KEY;
+const googleClientId = process.env.NEXT_PUBLIC_GOOGLE_CLIENT_ID;
 
 function formatCountdown(sec) {
   const s = Math.max(0, Number(sec) || 0);
@@ -214,6 +217,54 @@ export default function Login() {
                 ? 'Signing in…'
                 : 'Sign In'}
           </button>
+
+          {googleClientId && !isLocked && (
+            <div className="mt-4">
+              <div className="my-3 flex items-center gap-3 text-[11px] uppercase tracking-[0.16em] text-[#89877F]">
+                <span className="h-px flex-1 bg-[#DCD9D1]" />
+                <span>or</span>
+                <span className="h-px flex-1 bg-[#DCD9D1]" />
+              </div>
+              <div className="flex justify-center">
+                <GoogleOAuthProvider clientId={googleClientId}>
+                  <GoogleLogin
+                    onSuccess={async (credentialResponse) => {
+                      setError('');
+                      setLoading(true);
+                      try {
+                        const res = await fetch('/api/admin/auth/google', {
+                          method: 'POST',
+                          headers: { 'Content-Type': 'application/json' },
+                          body: JSON.stringify({
+                            credential: credentialResponse?.credential,
+                            turnstileToken,
+                          }),
+                        });
+                        const json = await res.json();
+                        if (!res.ok || !json?.success || !json?.data?.session) {
+                          setError(json?.message || 'Google Sign-In failed');
+                          return;
+                        }
+                        await supabase.auth.setSession({
+                          access_token: json.data.session.access_token,
+                          refresh_token: json.data.session.refresh_token,
+                        });
+                        router.replace('/admin');
+                      } catch {
+                        setError('Google Sign-In failed. Please try again.');
+                      } finally {
+                        setLoading(false);
+                      }
+                    }}
+                    onError={() => setError('Google Sign-In failed. Please try again.')}
+                    theme={mode === 'dark' ? 'filled_black' : 'outline'}
+                    size="large"
+                    text="signin_with"
+                  />
+                </GoogleOAuthProvider>
+              </div>
+            </div>
+          )}
 
           <div className="mt-6 text-center">
             <Link
