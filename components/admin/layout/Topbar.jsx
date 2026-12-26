@@ -1,11 +1,30 @@
 'use client';
-import { FiMenu, FiMoon, FiSun } from 'react-icons/fi';
+import { useState } from 'react';
+import { FiMenu, FiMoon, FiRefreshCw, FiSun } from 'react-icons/fi';
+import axiosClient from '@/lib/adminApi/axiosClient';
 import { useAuth } from '@/context/AdminAuthContext';
 import { useTheme } from '@/context/ThemeContext';
+import { useAdminToast } from '@/context/AdminToastContext';
 
 export default function Topbar({ onMenuClick = () => {} }) {
   const { admin } = useAuth();
   const { mode, toggle } = useTheme();
+  const toast = useAdminToast();
+  const [syncing, setSyncing] = useState(false);
+
+  const handleQuickSync = async () => {
+    if (syncing) return;
+    setSyncing(true);
+    try {
+      const res = await axiosClient.post('/admin/rag/sync');
+      const count = res.data?.data?.count ?? 0;
+      toast.success(`Moana synced (${count} chunks indexed)`);
+    } catch (err) {
+      toast.error(err?.response?.data?.message || 'Failed to sync Moana knowledge base.');
+    } finally {
+      setSyncing(false);
+    }
+  };
 
   return (
     <header className="flex h-16 items-center justify-between border-b border-[#DCD9D1] bg-[#F6F4EF] px-4 sm:px-6">
@@ -23,6 +42,16 @@ export default function Topbar({ onMenuClick = () => {} }) {
         </div>
       </div>
       <div className="flex items-center gap-2.5 sm:gap-4">
+        <button
+          type="button"
+          onClick={handleQuickSync}
+          disabled={syncing}
+          title="Sync Moana AI knowledge base"
+          className="inline-flex items-center gap-1.5 border border-[#DCD9D1] px-2.5 py-1.5 text-xs font-medium text-[#22221F] transition-colors hover:border-[#22221F] hover:bg-[#E9E5DC]/40 disabled:opacity-60 sm:px-3"
+        >
+          <FiRefreshCw size={13} className={syncing ? 'animate-spin' : ''} />
+          <span>{syncing ? 'Syncing…' : 'Sync Now'}</span>
+        </button>
         <div className="group relative">
           <button
             type="button"
