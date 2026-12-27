@@ -14,21 +14,25 @@ export async function GET(req: Request) {
 
   try {
     const supabase = getServiceSupabase();
-    const { count, error } = await supabase
+    const { data: rows, error: rowsErr } = await supabase
       .from("rag_documents")
-      .select("id", { count: "exact", head: true });
-    if (error) return fail(error.message, 500);
+      .select("source_table, updated_at");
+    if (rowsErr) return fail(rowsErr.message, 500);
 
-    const { data: latest } = await supabase
-      .from("rag_documents")
-      .select("updated_at")
-      .order("updated_at", { ascending: false })
-      .limit(1)
-      .maybeSingle();
+    const breakdown: Record<string, number> = {};
+    let lastSyncedAt: string | null = null;
+    for (const row of rows || []) {
+      const tbl = String(row.source_table || "other");
+      breakdown[tbl] = (breakdown[tbl] || 0) + 1;
+      if (row.updated_at && (!lastSyncedAt || row.updated_at > lastSyncedAt)) {
+        lastSyncedAt = row.updated_at;
+      }
+    }
 
     return ok({
-      count: count || 0,
-      lastSyncedAt: latest?.updated_at || null,
+      count: (rows || []).length,
+      breakdown,
+      lastSyncedAt,
     });
   } catch (err: any) {
     return fail(err?.message || "Failed to load RAG status", 500);

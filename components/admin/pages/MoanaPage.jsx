@@ -1,27 +1,25 @@
 'use client';
 
-import { useEffect, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
+import Link from 'next/link';
 import {
-  FiArrowDown,
-  FiArrowUp,
+  FiCheck,
   FiCopy,
+  FiDatabase,
+  FiEdit2,
+  FiExternalLink,
+  FiEye,
+  FiEyeOff,
+  FiMessageSquare,
   FiPlus,
-  FiRefreshCw,
+  FiRotateCcw,
   FiSave,
   FiTrash2,
+  FiX,
 } from 'react-icons/fi';
 import axiosClient from '@/lib/adminApi/axiosClient';
 import { settingsApi } from '@/lib/adminApi/endpoints';
 import { useAdminToast } from '@/context/AdminToastContext';
-
-const DEFAULT_MOANA_QUESTIONS = [
-  'What projects has Preethika built?',
-  'Tell me about her SIH 2026 & Nexathon experience',
-  'What happened at The Startup Chase 2.0?',
-  'What are her core technical skills?',
-  'Tell me about her IEEE AIDE 2026 research study',
-  'How can I contact Preethika?',
-];
 
 const DEFAULT_MOANA_TAGLINE = 'Portfolio Copilot & Knowledge Navigator';
 const DEFAULT_MOANA_SUBTITLE =
@@ -30,6 +28,75 @@ const DEFAULT_MOANA_INTRO =
   "Hi! I'm **Moana**, Preethika Poojary's portfolio AI assistant. Ask me anything about her projects, internships, hackathons, skills, certificates, or blog posts.";
 const DEFAULT_MOANA_CLEAR =
   "Conversation cleared. Feel free to ask about Preethika's projects, experience, or tech stack!";
+
+const QUESTION_CATEGORIES = [
+  'Skills & Architecture',
+  'Hackathons & Milestones',
+  'Projects',
+  'Certificates',
+  'About & Education',
+  'Blogs',
+  'Testimonials',
+  'Contact',
+  'Custom',
+];
+
+const DEFAULT_QUESTION_ITEMS = [
+  {
+    id: 'q-1',
+    category: 'Projects',
+    question: 'What projects has Preethika built?',
+    active: true,
+  },
+  {
+    id: 'q-2',
+    category: 'Hackathons & Milestones',
+    question: 'Tell me about her Smart India Hackathon 2026 experience.',
+    active: true,
+  },
+  {
+    id: 'q-3',
+    category: 'Hackathons & Milestones',
+    question: 'Tell me about the 1st place win at The Startup Chase 2.0.',
+    active: true,
+  },
+  {
+    id: 'q-4',
+    category: 'Hackathons & Milestones',
+    question: 'Tell me about her role in Nexathon 2026 & YojanaSethu.',
+    active: true,
+  },
+  {
+    id: 'q-5',
+    category: 'Skills & Architecture',
+    question: 'What are her core AI/ML and full-stack skills?',
+    active: true,
+  },
+  {
+    id: 'q-6',
+    category: 'Blogs',
+    question: 'What technical blog posts has Preethika written?',
+    active: true,
+  },
+  {
+    id: 'q-7',
+    category: 'Certificates',
+    question: 'How many verified certificates does Preethika have?',
+    active: true,
+  },
+  {
+    id: 'q-8',
+    category: 'About & Education',
+    question: 'Where does Preethika study and what is her CGPA?',
+    active: true,
+  },
+  {
+    id: 'q-9',
+    category: 'Contact',
+    question: 'How can I contact Preethika?',
+    active: true,
+  },
+];
 
 const WEBHOOK_TABLES = [
   'about',
@@ -41,105 +108,245 @@ const WEBHOOK_TABLES = [
   'testimonials',
 ];
 
+function renderBoldPreview(text) {
+  const parts = String(text || '').split(/(\*\*.*?\*\*)/g);
+  return parts.map((part, i) =>
+    part.startsWith('**') && part.endsWith('**') ? (
+      <strong key={i} className="font-semibold text-[#22221F]">
+        {part.slice(2, -2)}
+      </strong>
+    ) : (
+      <span key={i}>{part}</span>
+    )
+  );
+}
+
+function normalizeQuestionItems(seo) {
+  if (Array.isArray(seo?.moanaQuestionItems) && seo.moanaQuestionItems.length > 0) {
+    return seo.moanaQuestionItems.map((item, idx) => ({
+      id: item?.id || `q-${idx}-${Date.now()}`,
+      category: item?.category || 'Custom',
+      question: String(item?.question || '').trim(),
+      active: item?.active !== false,
+    }));
+  }
+  if (Array.isArray(seo?.moanaQuestions) && seo.moanaQuestions.length > 0) {
+    return seo.moanaQuestions
+      .map((q) => String(q || '').trim())
+      .filter(Boolean)
+      .map((question, idx) => ({
+        id: `q-${idx}`,
+        category: 'Custom',
+        question,
+        active: true,
+      }));
+  }
+  return DEFAULT_QUESTION_ITEMS;
+}
+
 export default function MoanaPage() {
-  const [ragStatus, setRagStatus] = useState({ count: 0, lastSyncedAt: null });
+  const [ragStatus, setRagStatus] = useState({
+    count: 0,
+    breakdown: {},
+    lastSyncedAt: null,
+  });
   const [syncing, setSyncing] = useState(false);
   const [settings, setSettings] = useState(null);
-  const [questions, setQuestions] = useState(DEFAULT_MOANA_QUESTIONS);
-  const [savingQuestions, setSavingQuestions] = useState(false);
+  const [intro, setIntro] = useState(DEFAULT_MOANA_INTRO);
+  const [introSavedAt, setIntroSavedAt] = useState(null);
+  const [savingIntro, setSavingIntro] = useState(false);
+
   const [copy, setCopy] = useState({
     moanaTagline: DEFAULT_MOANA_TAGLINE,
     moanaSubtitle: DEFAULT_MOANA_SUBTITLE,
-    moanaIntro: DEFAULT_MOANA_INTRO,
     moanaClearText: DEFAULT_MOANA_CLEAR,
   });
   const [savingCopy, setSavingCopy] = useState(false);
+
+  const [items, setItems] = useState(DEFAULT_QUESTION_ITEMS);
+  const [categoryFilter, setCategoryFilter] = useState('All');
+  const [newQuestion, setNewQuestion] = useState('');
+  const [newCategory, setNewCategory] = useState('Custom');
+  const [editingId, setEditingId] = useState(null);
+  const [editingText, setEditingText] = useState('');
+  const [editingCategory, setEditingCategory] = useState('Custom');
   const toast = useAdminToast();
 
+  const loadStatus = () =>
+    axiosClient
+      .get('/admin/rag/sync')
+      .then((res) =>
+        setRagStatus(
+          res.data?.data || { count: 0, breakdown: {}, lastSyncedAt: null }
+        )
+      )
+      .catch(() => {});
+
   useEffect(() => {
-    Promise.all([
-      axiosClient
-        .get('/admin/rag/sync')
-        .then((res) => setRagStatus(res.data?.data || { count: 0, lastSyncedAt: null }))
-        .catch(() => {}),
-      settingsApi.get().then((res) => {
-        const s = res.data;
-        setSettings(s);
-        const saved = s?.seo?.moanaQuestions;
-        if (Array.isArray(saved) && saved.length > 0) {
-          setQuestions(saved);
-        }
-        setCopy({
-          moanaTagline: s?.seo?.moanaTagline || DEFAULT_MOANA_TAGLINE,
-          moanaSubtitle: s?.seo?.moanaSubtitle || DEFAULT_MOANA_SUBTITLE,
-          moanaIntro: s?.seo?.moanaIntro || DEFAULT_MOANA_INTRO,
-          moanaClearText: s?.seo?.moanaClearText || DEFAULT_MOANA_CLEAR,
-        });
-      }),
-    ]);
+    loadStatus();
+    settingsApi.get().then((res) => {
+      const s = res.data;
+      setSettings(s);
+      const seo = s?.seo || {};
+      setIntro(seo.moanaIntro || DEFAULT_MOANA_INTRO);
+      setIntroSavedAt(seo.moanaIntroSavedAt || null);
+      setCopy({
+        moanaTagline: seo.moanaTagline || DEFAULT_MOANA_TAGLINE,
+        moanaSubtitle: seo.moanaSubtitle || DEFAULT_MOANA_SUBTITLE,
+        moanaClearText: seo.moanaClearText || DEFAULT_MOANA_CLEAR,
+      });
+      setItems(normalizeQuestionItems(seo));
+    });
   }, []);
+
+  const persistSeo = async (seoPatch, successMsg) => {
+    if (!settings) return null;
+    const payload = {
+      ...settings,
+      seo: {
+        ...(settings.seo || {}),
+        ...seoPatch,
+      },
+    };
+    const res = await settingsApi.update(payload);
+    setSettings(res.data);
+    if (successMsg) toast.success(successMsg);
+    return res.data;
+  };
 
   const handleSyncNow = async () => {
     setSyncing(true);
     try {
       const res = await axiosClient.post('/admin/rag/sync');
       const data = res.data?.data;
-      setRagStatus({
-        count: data?.count ?? 0,
-        lastSyncedAt: data?.syncedAt || new Date().toISOString(),
-      });
+      await loadStatus();
       toast.success(
         `Moana synced (${data?.count ?? 0} chunks · ${
           data?.provider === 'gemini' ? 'Gemini' : 'Local fallback'
         })`
       );
     } catch (err) {
-      toast.error(err?.response?.data?.message || 'Failed to sync Moana knowledge base.');
+      toast.error(
+        err?.response?.data?.message || 'Failed to sync Moana knowledge base.'
+      );
     } finally {
       setSyncing(false);
     }
   };
 
-  const handleSaveQuestions = async (e) => {
-    e.preventDefault();
-    if (!settings) return;
-    setSavingQuestions(true);
-    const cleaned = questions.map((q) => String(q || '').trim()).filter(Boolean);
+  const handleSaveIntro = async () => {
+    setSavingIntro(true);
     try {
-      const res = await settingsApi.update({
-        ...settings,
-        seo: {
-          ...(settings.seo || {}),
-          moanaQuestions: cleaned,
+      const savedAt = new Date().toISOString();
+      await persistSeo(
+        {
+          moanaIntro: intro.trim() || DEFAULT_MOANA_INTRO,
+          moanaIntroSavedAt: savedAt,
         },
-      });
-      setSettings(res.data);
-      setQuestions(cleaned.length > 0 ? cleaned : DEFAULT_MOANA_QUESTIONS);
-      toast.success('Moana starter questions saved');
+        'Welcome intro saved'
+      );
+      setIntroSavedAt(savedAt);
     } catch (err) {
-      toast.error(err?.response?.data?.message || 'Failed to save Moana questions.');
+      toast.error(err?.response?.data?.message || 'Failed to save intro.');
     } finally {
-      setSavingQuestions(false);
+      setSavingIntro(false);
     }
+  };
+
+  const handleSaveItems = async (nextItems, msg) => {
+    const activePlain = nextItems
+      .filter((it) => it.active && it.question.trim())
+      .map((it) => it.question.trim());
+    setItems(nextItems);
+    try {
+      await persistSeo(
+        {
+          moanaQuestionItems: nextItems,
+          moanaQuestions: activePlain,
+        },
+        msg
+      );
+    } catch (err) {
+      toast.error(err?.response?.data?.message || 'Failed to update questions.');
+    }
+  };
+
+  const handleAddQuestion = async (e) => {
+    e.preventDefault();
+    const q = newQuestion.trim();
+    if (!q) return;
+    const next = [
+      ...items,
+      {
+        id: `q-${Date.now()}`,
+        category: newCategory || 'Custom',
+        question: q,
+        active: true,
+      },
+    ];
+    setNewQuestion('');
+    await handleSaveItems(next, 'Question added');
+  };
+
+  const handleToggleActive = async (id) => {
+    const next = items.map((it) =>
+      it.id === id ? { ...it, active: !it.active } : it
+    );
+    await handleSaveItems(next, 'Question visibility updated');
+  };
+
+  const handleDeleteQuestion = async (id) => {
+    const next = items.filter((it) => it.id !== id);
+    await handleSaveItems(next, 'Question removed');
+  };
+
+  const handleStartEdit = (item) => {
+    setEditingId(item.id);
+    setEditingText(item.question);
+    setEditingCategory(item.category);
+  };
+
+  const handleSaveEdit = async (id) => {
+    const q = editingText.trim();
+    if (!q) return;
+    const next = items.map((it) =>
+      it.id === id ? { ...it, question: q, category: editingCategory } : it
+    );
+    setEditingId(null);
+    await handleSaveItems(next, 'Question updated');
+  };
+
+  const handleRestoreDefaults = async () => {
+    setIntro(DEFAULT_MOANA_INTRO);
+    setCopy({
+      moanaTagline: DEFAULT_MOANA_TAGLINE,
+      moanaSubtitle: DEFAULT_MOANA_SUBTITLE,
+      moanaClearText: DEFAULT_MOANA_CLEAR,
+    });
+    const savedAt = new Date().toISOString();
+    setIntroSavedAt(savedAt);
+    await handleSaveItems(DEFAULT_QUESTION_ITEMS, 'Restored default Moana setup');
+    await persistSeo({
+      moanaIntro: DEFAULT_MOANA_INTRO,
+      moanaIntroSavedAt: savedAt,
+      moanaTagline: DEFAULT_MOANA_TAGLINE,
+      moanaSubtitle: DEFAULT_MOANA_SUBTITLE,
+      moanaClearText: DEFAULT_MOANA_CLEAR,
+    });
   };
 
   const handleSaveCopy = async (e) => {
     e.preventDefault();
-    if (!settings) return;
     setSavingCopy(true);
     try {
-      const res = await settingsApi.update({
-        ...settings,
-        seo: {
-          ...(settings.seo || {}),
+      await persistSeo(
+        {
           moanaTagline: copy.moanaTagline.trim() || DEFAULT_MOANA_TAGLINE,
           moanaSubtitle: copy.moanaSubtitle.trim() || DEFAULT_MOANA_SUBTITLE,
-          moanaIntro: copy.moanaIntro.trim() || DEFAULT_MOANA_INTRO,
           moanaClearText: copy.moanaClearText.trim() || DEFAULT_MOANA_CLEAR,
         },
-      });
-      setSettings(res.data);
-      toast.success('Moana copy & intro messages saved');
+        'Moana copy saved'
+      );
     } catch (err) {
       toast.error(err?.response?.data?.message || 'Failed to save Moana copy.');
     } finally {
@@ -147,14 +354,22 @@ export default function MoanaPage() {
     }
   };
 
-  const moveQuestion = (idx, dir) => {
-    const target = idx + dir;
-    if (target < 0 || target >= questions.length) return;
-    const next = [...questions];
-    const [moved] = next.splice(idx, 1);
-    next.splice(target, 0, moved);
-    setQuestions(next);
-  };
+  const activeCount = useMemo(
+    () => items.filter((it) => it.active).length,
+    [items]
+  );
+
+  const filteredItems = useMemo(
+    () =>
+      categoryFilter === 'All'
+        ? items
+        : items.filter((it) => it.category === categoryFilter),
+    [items, categoryFilter]
+  );
+
+  const breakdownEntries = Object.entries(ragStatus.breakdown || {}).sort(
+    (a, b) => b[1] - a[1]
+  );
 
   const webhookUrl =
     typeof window !== 'undefined'
@@ -163,49 +378,407 @@ export default function MoanaPage() {
 
   return (
     <div className="space-y-6">
-      <div className="flex flex-wrap items-center justify-between gap-4">
-        <div>
-          <h1 className="text-xl font-semibold">✨ Moana — AI Portfolio Assistant</h1>
-          <p className="mt-1 text-sm text-muted">
-            Manage Moana&apos;s Supabase pgvector knowledge base, database webhooks, and starter questions.
+      {/* Header Row */}
+      <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
+        <div className="min-w-0">
+          <h1 className="flex items-center gap-2 font-display text-2xl font-medium text-[#22221F] sm:text-3xl">
+            <span aria-hidden="true">✨</span>
+            <span>Moana AI Copilot</span>
+          </h1>
+          <p className="mt-1 text-sm text-[#89877F]">
+            Customize Moana&apos;s welcome intro, manage suggested starter questions, and monitor knowledge chunks.
           </p>
         </div>
 
-        <button
-          type="button"
-          onClick={handleSyncNow}
-          disabled={syncing}
-          className="btn-primary inline-flex items-center gap-2 disabled:opacity-60"
-        >
-          <FiRefreshCw size={14} className={syncing ? 'animate-spin' : ''} />
-          {syncing ? 'Syncing…' : 'Sync Moana'}
-        </button>
+        <div className="flex flex-wrap items-center gap-2.5">
+          <Link
+            href="/moana"
+            target="_blank"
+            rel="noopener noreferrer"
+            className="btn-secondary inline-flex items-center gap-1.5 text-xs"
+          >
+            <FiExternalLink size={13} />
+            Open /moana
+          </Link>
+          <button
+            type="button"
+            onClick={handleSyncNow}
+            disabled={syncing}
+            className="btn-primary inline-flex items-center gap-2 text-xs disabled:opacity-60"
+          >
+            <FiDatabase size={13} className={syncing ? 'animate-pulse' : ''} />
+            {syncing ? 'Syncing…' : 'Sync Moana'}
+          </button>
+        </div>
       </div>
 
-      {/* RAG Sync & Webhook Status */}
+      {/* Top 2-Column Grid */}
+      <div className="grid grid-cols-1 gap-6 lg:grid-cols-2">
+        {/* Welcome Intro Message */}
+        <section className="card flex flex-col justify-between gap-4">
+          <div className="space-y-3">
+            <div className="flex flex-wrap items-start justify-between gap-2">
+              <div>
+                <h2 className="text-base font-semibold text-[#22221F]">
+                  Welcome Intro Message
+                </h2>
+                <p className="mt-0.5 text-xs text-[#89877F]">
+                  First message visitors see when opening Moana. Supports{' '}
+                  <code className="rounded bg-[#E9E5DC]/70 px-1 py-0.5 text-[11px]">
+                    **bold**
+                  </code>
+                  .
+                </p>
+              </div>
+              {introSavedAt && (
+                <span className="text-[11px] font-medium text-[#89877F]">
+                  Saved {new Date(introSavedAt).toLocaleDateString()}
+                </span>
+              )}
+            </div>
+
+            <textarea
+              rows={4}
+              value={intro}
+              onChange={(e) => setIntro(e.target.value)}
+              className="input w-full resize-y text-sm leading-relaxed"
+              placeholder="Write Moana's welcome greeting…"
+            />
+
+            <div className="border border-[#DCD9D1] bg-[#E9E5DC]/30 p-3.5">
+              <p className="mb-1.5 text-[10px] font-semibold uppercase tracking-[0.14em] text-[#89877F]">
+                Live Visitor Preview
+              </p>
+              <p className="text-sm leading-relaxed text-[#22221F]/90">
+                {renderBoldPreview(intro)}
+              </p>
+            </div>
+          </div>
+
+          <div className="flex flex-wrap items-center justify-between gap-3 border-t border-[#DCD9D1] pt-3">
+            <button
+              type="button"
+              onClick={() => setIntro(DEFAULT_MOANA_INTRO)}
+              className="btn-secondary inline-flex items-center gap-1.5 text-xs"
+            >
+              <FiRotateCcw size={13} /> Reset Intro
+            </button>
+            <button
+              type="button"
+              onClick={handleSaveIntro}
+              disabled={savingIntro}
+              className="btn-primary inline-flex items-center gap-1.5 text-xs"
+            >
+              <FiSave size={13} /> {savingIntro ? 'Saving…' : 'Save Intro'}
+            </button>
+          </div>
+        </section>
+
+        {/* Knowledge Base Status */}
+        <section className="card flex flex-col justify-between gap-4">
+          <div className="space-y-4">
+            <div>
+              <h2 className="text-base font-semibold text-[#22221F]">
+                Knowledge Base Status
+              </h2>
+              <p className="mt-0.5 text-xs text-[#89877F]">
+                Live vector chunks indexed in Supabase{' '}
+                <code className="rounded bg-[#E9E5DC]/70 px-1 py-0.5 text-[11px]">
+                  rag_documents
+                </code>
+                .
+              </p>
+            </div>
+
+            <div className="grid grid-cols-2 gap-3">
+              <div className="border border-[#DCD9D1] bg-[#E9E5DC]/25 p-4">
+                <p className="text-xs text-[#89877F]">Indexed Chunks</p>
+                <p className="mt-1.5 font-display text-3xl font-semibold text-[#22221F]">
+                  {ragStatus.count}
+                </p>
+              </div>
+              <div className="border border-[#DCD9D1] bg-[#E9E5DC]/25 p-4">
+                <p className="text-xs text-[#89877F]">Active Prompts</p>
+                <p className="mt-1.5 font-display text-3xl font-semibold text-[#22221F]">
+                  {activeCount} / {items.length}
+                </p>
+              </div>
+            </div>
+
+            {breakdownEntries.length > 0 ? (
+              <div className="flex flex-wrap gap-x-4 gap-y-2 text-xs text-[#22221F]/80">
+                {breakdownEntries.map(([tbl, count]) => (
+                  <span key={tbl} className="capitalize">
+                    <span className="font-medium text-[#22221F]">
+                      {tbl.replace(/_/g, ' ')}:
+                    </span>{' '}
+                    {count}
+                  </span>
+                ))}
+              </div>
+            ) : (
+              <p className="text-xs text-[#89877F]">
+                No chunks indexed yet. Click <strong>Sync Moana</strong> to vectorize your portfolio.
+              </p>
+            )}
+
+            {ragStatus.lastSyncedAt && (
+              <p className="text-[11px] text-[#89877F]">
+                Last synced: {new Date(ragStatus.lastSyncedAt).toLocaleString()}
+              </p>
+            )}
+          </div>
+
+          <div className="flex flex-wrap items-center justify-between gap-3 border-t border-[#DCD9D1] pt-3">
+            <span className="text-xs text-[#89877F]">Need a clean slate?</span>
+            <button
+              type="button"
+              onClick={handleRestoreDefaults}
+              className="btn-secondary inline-flex items-center gap-1.5 text-xs"
+            >
+              <FiRotateCcw size={13} /> Restore All Defaults
+            </button>
+          </div>
+        </section>
+      </div>
+
+      {/* Suggested Starter Questions */}
       <section className="card space-y-4">
-        <div className="flex flex-wrap items-center justify-between gap-4">
+        <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
           <div>
-            <h2 className="font-medium text-ink">Knowledge Base &amp; Embeddings</h2>
-            <p className="mt-1 text-xs text-muted">
-              <strong className="text-ink">{ragStatus.count}</strong> indexed portfolio chunks
-              {ragStatus.lastSyncedAt
-                ? ` · Last synced ${new Date(ragStatus.lastSyncedAt).toLocaleString()}`
-                : ' · Not synced yet'}
+            <h2 className="flex items-center gap-2 text-base font-semibold text-[#22221F]">
+              <FiMessageSquare size={16} />
+              <span>Suggested Starter Questions ({items.length})</span>
+            </h2>
+            <p className="mt-0.5 text-xs text-[#89877F]">
+              Moana randomly picks 4 active questions for visitors and shuffles from this pool.
             </p>
           </div>
+
+          <select
+            value={categoryFilter}
+            onChange={(e) => setCategoryFilter(e.target.value)}
+            className="input w-full text-xs sm:w-auto sm:min-w-[180px]"
+          >
+            <option value="All">All Categories ({items.length})</option>
+            {QUESTION_CATEGORIES.map((cat) => {
+              const count = items.filter((it) => it.category === cat).length;
+              if (count === 0) return null;
+              return (
+                <option key={cat} value={cat}>
+                  {cat} ({count})
+                </option>
+              );
+            })}
+          </select>
         </div>
 
-        <div className="border-t border-[#DCD9D1] pt-4">
-          <p className="text-xs font-medium uppercase tracking-[0.12em] text-muted">
-            Supabase Database Webhook URL
+        {/* Add New Question Form */}
+        <form
+          onSubmit={handleAddQuestion}
+          className="flex flex-col gap-2.5 border border-[#DCD9D1] bg-[#E9E5DC]/25 p-3 sm:flex-row sm:items-center"
+        >
+          <input
+            type="text"
+            value={newQuestion}
+            onChange={(e) => setNewQuestion(e.target.value)}
+            placeholder="Add a new question visitors can ask Moana (e.g. 'Tell me about YojanaSethu')…"
+            className="input min-w-0 flex-1 text-sm"
+          />
+          <select
+            value={newCategory}
+            onChange={(e) => setNewCategory(e.target.value)}
+            className="input w-full text-xs sm:w-44"
+          >
+            {QUESTION_CATEGORIES.map((cat) => (
+              <option key={cat} value={cat}>
+                {cat}
+              </option>
+            ))}
+          </select>
+          <button
+            type="submit"
+            disabled={!newQuestion.trim()}
+            className="btn-primary inline-flex shrink-0 items-center justify-center gap-1.5 text-xs disabled:opacity-50"
+          >
+            <FiPlus size={14} /> Add Question
+          </button>
+        </form>
+
+        {/* Questions List */}
+        <div className="space-y-2">
+          {filteredItems.map((item) => {
+            const isEditing = editingId === item.id;
+            return (
+              <div
+                key={item.id}
+                className={`flex flex-col gap-2.5 border border-[#DCD9D1] bg-[#F6F4EF]/60 px-3.5 py-2.5 transition-opacity sm:flex-row sm:items-center sm:justify-between ${
+                  item.active ? '' : 'opacity-50'
+                }`}
+              >
+                {isEditing ? (
+                  <div className="flex flex-1 flex-col gap-2 sm:flex-row sm:items-center">
+                    <select
+                      value={editingCategory}
+                      onChange={(e) => setEditingCategory(e.target.value)}
+                      className="input w-full text-xs sm:w-44"
+                    >
+                      {QUESTION_CATEGORIES.map((cat) => (
+                        <option key={cat} value={cat}>
+                          {cat}
+                        </option>
+                      ))}
+                    </select>
+                    <input
+                      type="text"
+                      value={editingText}
+                      onChange={(e) => setEditingText(e.target.value)}
+                      className="input min-w-0 flex-1 text-sm"
+                      autoFocus
+                    />
+                  </div>
+                ) : (
+                  <div className="flex min-w-0 flex-1 flex-col gap-1 sm:flex-row sm:items-center sm:gap-3">
+                    <span className="w-fit shrink-0 text-[11px] font-medium text-[#89877F]">
+                      {item.category}
+                    </span>
+                    <span className="truncate text-sm font-medium text-[#22221F] sm:whitespace-normal">
+                      {item.question}
+                    </span>
+                  </div>
+                )}
+
+                <div className="flex shrink-0 items-center justify-end gap-1.5">
+                  {isEditing ? (
+                    <>
+                      <button
+                        type="button"
+                        onClick={() => handleSaveEdit(item.id)}
+                        className="border border-[#22221F] bg-[#22221F] p-2 text-[#F6F4EF]"
+                        title="Save changes"
+                      >
+                        <FiCheck size={13} />
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => setEditingId(null)}
+                        className="border border-[#DCD9D1] p-2 text-[#89877F] hover:text-[#22221F]"
+                        title="Cancel"
+                      >
+                        <FiX size={13} />
+                      </button>
+                    </>
+                  ) : (
+                    <>
+                      <button
+                        type="button"
+                        onClick={() => handleToggleActive(item.id)}
+                        className="border border-[#DCD9D1] p-2 text-[#89877F] transition-colors hover:border-[#22221F] hover:text-[#22221F]"
+                        title={item.active ? 'Disable question' : 'Enable question'}
+                        aria-label={item.active ? 'Disable question' : 'Enable question'}
+                      >
+                        {item.active ? <FiEye size={13} /> : <FiEyeOff size={13} />}
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => handleStartEdit(item)}
+                        className="border border-[#DCD9D1] p-2 text-[#89877F] transition-colors hover:border-[#22221F] hover:text-[#22221F]"
+                        title="Edit question"
+                        aria-label="Edit question"
+                      >
+                        <FiEdit2 size={13} />
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => handleDeleteQuestion(item.id)}
+                        className="border border-red-200 p-2 text-red-500 transition-colors hover:bg-red-50"
+                        title="Delete question"
+                        aria-label="Delete question"
+                      >
+                        <FiTrash2 size={13} />
+                      </button>
+                    </>
+                  )}
+                </div>
+              </div>
+            );
+          })}
+
+          {filteredItems.length === 0 && (
+            <p className="py-6 text-center text-xs text-[#89877F]">
+              No questions in this category yet.
+            </p>
+          )}
+        </div>
+      </section>
+
+      {/* Secondary: Copy Labels & Webhook */}
+      <div className="grid grid-cols-1 gap-6 lg:grid-cols-2">
+        <form onSubmit={handleSaveCopy} className="card space-y-3">
+          <h2 className="text-sm font-semibold text-[#22221F]">
+            Additional Copy &amp; Labels
+          </h2>
+          <div>
+            <label className="mb-1 block text-xs text-[#89877F]">
+              Modal Tagline
+            </label>
+            <input
+              type="text"
+              className="input w-full text-sm"
+              value={copy.moanaTagline}
+              onChange={(e) => setCopy({ ...copy, moanaTagline: e.target.value })}
+            />
+          </div>
+          <div>
+            <label className="mb-1 block text-xs text-[#89877F]">
+              Full-Screen Subtitle (/moana)
+            </label>
+            <input
+              type="text"
+              className="input w-full text-sm"
+              value={copy.moanaSubtitle}
+              onChange={(e) => setCopy({ ...copy, moanaSubtitle: e.target.value })}
+            />
+          </div>
+          <div>
+            <label className="mb-1 block text-xs text-[#89877F]">
+              Conversation Cleared Message
+            </label>
+            <input
+              type="text"
+              className="input w-full text-sm"
+              value={copy.moanaClearText}
+              onChange={(e) => setCopy({ ...copy, moanaClearText: e.target.value })}
+            />
+          </div>
+          <div className="flex justify-end border-t border-[#DCD9D1] pt-3">
+            <button
+              type="submit"
+              disabled={savingCopy}
+              className="btn-primary inline-flex items-center gap-1.5 text-xs"
+            >
+              <FiSave size={13} /> {savingCopy ? 'Saving…' : 'Save Copy'}
+            </button>
+          </div>
+        </form>
+
+        <section className="card space-y-3">
+          <h2 className="text-sm font-semibold text-[#22221F]">
+            Supabase Auto-Sync Webhook
+          </h2>
+          <p className="text-xs text-[#89877F]">
+            Point INSERT/UPDATE/DELETE webhooks or triggers for{' '}
+            <span className="font-mono text-[11px]">
+              {WEBHOOK_TABLES.join(', ')}
+            </span>{' '}
+            to this POST endpoint:
           </p>
-          <div className="mt-2 flex flex-wrap items-center gap-2">
+          <div className="flex flex-col gap-2 sm:flex-row sm:items-center">
             <input
               type="text"
               readOnly
               value={webhookUrl}
-              className="input min-w-[240px] flex-1 font-mono text-xs"
+              className="input min-w-0 flex-1 font-mono text-xs"
             />
             <button
               type="button"
@@ -213,173 +786,13 @@ export default function MoanaPage() {
                 navigator.clipboard?.writeText(webhookUrl);
                 toast.success('Webhook URL copied');
               }}
-              className="btn-secondary inline-flex items-center gap-1.5 text-xs"
+              className="btn-secondary inline-flex shrink-0 items-center justify-center gap-1.5 text-xs"
             >
               <FiCopy size={13} /> Copy
             </button>
           </div>
-          <p className="mt-2 text-xs text-muted">
-            In <strong>Supabase → Database → Webhooks</strong>, point INSERT/UPDATE/DELETE webhooks for{' '}
-            <span className="font-mono text-[11px]">
-              {WEBHOOK_TABLES.join(', ')}
-            </span>{' '}
-            to this POST endpoint.
-          </p>
-        </div>
-      </section>
-
-      {/* Moana Copy & Intro Lines Editor */}
-      <form onSubmit={handleSaveCopy} className="card space-y-4">
-        <div>
-          <h2 className="font-medium text-ink">Moana Copy &amp; Intro Lines</h2>
-          <p className="mt-1 text-xs text-muted">
-            Edit the tagline, full-screen subtitle, welcome greeting, and reset message shown to visitors.
-          </p>
-        </div>
-
-        <div className="grid gap-4 md:grid-cols-2">
-          <div>
-            <label className="mb-1.5 block text-xs font-medium text-ink">
-              Modal Tagline
-            </label>
-            <input
-              type="text"
-              className="input w-full"
-              value={copy.moanaTagline}
-              onChange={(e) => setCopy({ ...copy, moanaTagline: e.target.value })}
-            />
-          </div>
-          <div>
-            <label className="mb-1.5 block text-xs font-medium text-ink">
-              Full-Screen Page Subtitle (/moana)
-            </label>
-            <input
-              type="text"
-              className="input w-full"
-              value={copy.moanaSubtitle}
-              onChange={(e) => setCopy({ ...copy, moanaSubtitle: e.target.value })}
-            />
-          </div>
-        </div>
-
-        <div>
-          <label className="mb-1.5 block text-xs font-medium text-ink">
-            Welcome Greeting Message (supports **bold**)
-          </label>
-          <textarea
-            rows={2}
-            className="input w-full"
-            value={copy.moanaIntro}
-            onChange={(e) => setCopy({ ...copy, moanaIntro: e.target.value })}
-          />
-        </div>
-
-        <div>
-          <label className="mb-1.5 block text-xs font-medium text-ink">
-            Conversation Cleared Message
-          </label>
-          <input
-            type="text"
-            className="input w-full"
-            value={copy.moanaClearText}
-            onChange={(e) => setCopy({ ...copy, moanaClearText: e.target.value })}
-          />
-        </div>
-
-        <div className="flex justify-end border-t border-[#DCD9D1] pt-4">
-          <button
-            type="submit"
-            disabled={savingCopy}
-            className="btn-primary inline-flex items-center gap-1.5"
-          >
-            <FiSave size={14} />
-            {savingCopy ? 'Saving…' : 'Save Copy'}
-          </button>
-        </div>
-      </form>
-
-      {/* Suggested Questions Editor */}
-      <form onSubmit={handleSaveQuestions} className="card space-y-4">
-        <div className="flex flex-wrap items-center justify-between gap-3">
-          <div>
-            <h2 className="font-medium text-ink">Suggested Questions for Moana</h2>
-            <p className="mt-1 text-xs text-muted">
-              Visitors see 3 questions at a time and can click <strong>Shuffle</strong> to cycle through this list.
-            </p>
-          </div>
-          <button
-            type="button"
-            onClick={() => setQuestions(DEFAULT_MOANA_QUESTIONS)}
-            className="btn-secondary text-xs"
-          >
-            Reset Defaults
-          </button>
-        </div>
-
-        <div className="space-y-2.5">
-          {questions.map((q, idx) => (
-            <div key={idx} className="flex items-center gap-2">
-              <span className="w-6 shrink-0 text-center font-mono text-xs text-muted">
-                #{idx + 1}
-              </span>
-              <input
-                type="text"
-                className="input flex-1"
-                placeholder="Enter a question visitors might ask Moana…"
-                value={q}
-                onChange={(e) =>
-                  setQuestions(questions.map((item, i) => (i === idx ? e.target.value : item)))
-                }
-              />
-              <button
-                type="button"
-                disabled={idx === 0}
-                onClick={() => moveQuestion(idx, -1)}
-                className="rounded border border-[#DCD9D1] p-2 text-muted hover:border-[#22221F] disabled:opacity-30"
-                aria-label="Move question up"
-              >
-                <FiArrowUp size={13} />
-              </button>
-              <button
-                type="button"
-                disabled={idx === questions.length - 1}
-                onClick={() => moveQuestion(idx, 1)}
-                className="rounded border border-[#DCD9D1] p-2 text-muted hover:border-[#22221F] disabled:opacity-30"
-                aria-label="Move question down"
-              >
-                <FiArrowDown size={13} />
-              </button>
-              <button
-                type="button"
-                onClick={() => setQuestions(questions.filter((_, i) => i !== idx))}
-                className="rounded border border-red-200 p-2 text-red-500 hover:bg-red-50"
-                aria-label="Remove question"
-              >
-                <FiTrash2 size={13} />
-              </button>
-            </div>
-          ))}
-        </div>
-
-        <div className="flex flex-wrap items-center justify-between gap-3 border-t border-[#DCD9D1] pt-4">
-          <button
-            type="button"
-            onClick={() => setQuestions([...questions, ''])}
-            className="btn-secondary inline-flex items-center gap-1.5 text-xs"
-          >
-            <FiPlus size={13} /> Add Question
-          </button>
-
-          <button
-            type="submit"
-            disabled={savingQuestions}
-            className="btn-primary inline-flex items-center gap-1.5"
-          >
-            <FiSave size={14} />
-            {savingQuestions ? 'Saving…' : 'Save Questions'}
-          </button>
-        </div>
-      </form>
+        </section>
+      </div>
     </div>
   );
 }
