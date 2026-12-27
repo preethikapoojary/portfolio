@@ -13,6 +13,53 @@ export interface RagChunkInput {
 
 const EMBED_DIM = 768;
 
+function splitIntoChunks(
+  text: string,
+  maxChars = 4200,
+  overlap = 350
+): string[] {
+  const clean = String(text || "").trim();
+  if (!clean) return [];
+  if (clean.length <= maxChars) return [clean];
+
+  const parts: string[] = [];
+  let start = 0;
+  while (start < clean.length) {
+    let end = Math.min(start + maxChars, clean.length);
+    if (end < clean.length) {
+      const nl = clean.lastIndexOf("\n", end);
+      if (nl > start + Math.floor(maxChars * 0.5)) {
+        end = nl;
+      }
+    }
+    const slice = clean.slice(start, end).trim();
+    if (slice) parts.push(slice);
+    if (end >= clean.length) break;
+    start = Math.max(end - overlap, start + 1);
+  }
+  return parts;
+}
+
+function pushChunked(
+  target: RagChunkInput[],
+  base: Omit<RagChunkInput, "content" | "sourceKey"> & { sourceKey: string },
+  body: string
+) {
+  const parts = splitIntoChunks(body);
+  if (parts.length <= 1) {
+    target.push({ ...base, content: parts[0] || "" });
+    return;
+  }
+  parts.forEach((part, idx) => {
+    target.push({
+      ...base,
+      sourceKey: `${base.sourceKey}:part${idx + 1}`,
+      title: `${base.title} (Part ${idx + 1}/${parts.length})`,
+      content: part,
+    });
+  });
+}
+
 function stripHtml(html: string): string {
   return String(html || "")
     .replace(/<br\s*\/?>/gi, "\n")
@@ -402,27 +449,32 @@ export async function collectPortfolioChunks(
   }
 
   for (const p of projectsRes.data || []) {
-    chunks.push({
-      sourceKey: `projects:${p.id}`,
-      sourceTable: "projects",
-      sourceId: String(p.id),
-      title: `Project: ${p.title}`,
-      url: `/projects/${p.slug}`,
-      content: [
-        `Project: ${p.title}`,
-        `Category: ${p.category || "General"}`,
-        p.short_description ? `Summary: ${p.short_description}` : "",
-        p.long_description ? `Details:\n${stripHtml(p.long_description).slice(0, 5500)}` : "",
-        Array.isArray(p.technologies) && p.technologies.length
-          ? `Technologies: ${p.technologies.join(", ")}`
-          : "",
-        p.github_url ? `GitHub: ${p.github_url}` : "",
-        p.live_demo_url ? `Live Demo: ${p.live_demo_url}` : "",
-        p.video_url ? `Video Demo: ${p.video_url}` : "",
-      ]
-        .filter(Boolean)
-        .join("\n"),
-    });
+    const body = [
+      `Project: ${p.title}`,
+      `Category: ${p.category || "General"}`,
+      p.short_description ? `Summary: ${p.short_description}` : "",
+      p.long_description ? `Details:\n${stripHtml(p.long_description)}` : "",
+      Array.isArray(p.technologies) && p.technologies.length
+        ? `Technologies: ${p.technologies.join(", ")}`
+        : "",
+      p.github_url ? `GitHub: ${p.github_url}` : "",
+      p.live_demo_url ? `Live Demo: ${p.live_demo_url}` : "",
+      p.video_url ? `Video Demo: ${p.video_url}` : "",
+    ]
+      .filter(Boolean)
+      .join("\n");
+
+    pushChunked(
+      chunks,
+      {
+        sourceKey: `projects:${p.id}`,
+        sourceTable: "projects",
+        sourceId: String(p.id),
+        title: `Project: ${p.title}`,
+        url: `/projects/${p.slug}`,
+      },
+      body
+    );
   }
 
   for (const exp of expRes.data || []) {
@@ -436,35 +488,40 @@ export async function collectPortfolioChunks(
       ? exp.related_projects.map((rp: any) => (typeof rp === "string" ? rp : rp?.title || rp?.name)).filter(Boolean)
       : [];
 
-    chunks.push({
-      sourceKey: `experience:${exp.id}`,
-      sourceTable: "experience",
-      sourceId: String(exp.id),
-      title: `${isAch ? "Achievement" : "Experience"}: ${label}`,
-      url: expUrl,
-      content: [
-        `${isAch ? "Achievement" : "Experience"}: ${label}`,
-        exp.title && exp.title !== label ? `Title: ${exp.title}` : "",
-        exp.company ? `Organization: ${exp.company}` : "",
-        exp.location ? `Location: ${exp.location}` : "",
-        dateRange ? `Date: ${dateRange}` : "",
-        exp.description ? `Details:\n${stripHtml(exp.description).slice(0, 5500)}` : "",
-        Array.isArray(exp.responsibilities) && exp.responsibilities.length
-          ? `Highlights:\n- ${exp.responsibilities.join("\n- ")}`
-          : "",
-        Array.isArray(exp.technologies) && exp.technologies.length
-          ? `Technologies: ${exp.technologies.join(", ")}`
-          : "",
-        relProjects.length ? `Related Projects: ${relProjects.join(", ")}` : "",
-        Array.isArray(exp.github_urls) && exp.github_urls.length
-          ? `GitHub Links: ${exp.github_urls.join(", ")}`
-          : "",
-        exp.proof_url ? `Proof URL: ${exp.proof_url}` : "",
-        exp.project_report_url ? `Project Report: ${exp.project_report_url}` : "",
-      ]
-        .filter(Boolean)
-        .join("\n"),
-    });
+    const body = [
+      `${isAch ? "Achievement" : "Experience"}: ${label}`,
+      exp.title && exp.title !== label ? `Title: ${exp.title}` : "",
+      exp.company ? `Organization: ${exp.company}` : "",
+      exp.location ? `Location: ${exp.location}` : "",
+      dateRange ? `Date: ${dateRange}` : "",
+      exp.description ? `Details:\n${stripHtml(exp.description)}` : "",
+      Array.isArray(exp.responsibilities) && exp.responsibilities.length
+        ? `Highlights:\n- ${exp.responsibilities.join("\n- ")}`
+        : "",
+      Array.isArray(exp.technologies) && exp.technologies.length
+        ? `Technologies: ${exp.technologies.join(", ")}`
+        : "",
+      relProjects.length ? `Related Projects: ${relProjects.join(", ")}` : "",
+      Array.isArray(exp.github_urls) && exp.github_urls.length
+        ? `GitHub Links: ${exp.github_urls.join(", ")}`
+        : "",
+      exp.proof_url ? `Proof URL: ${exp.proof_url}` : "",
+      exp.project_report_url ? `Project Report: ${exp.project_report_url}` : "",
+    ]
+      .filter(Boolean)
+      .join("\n");
+
+    pushChunked(
+      chunks,
+      {
+        sourceKey: `experience:${exp.id}`,
+        sourceTable: "experience",
+        sourceId: String(exp.id),
+        title: `${isAch ? "Achievement" : "Experience"}: ${label}`,
+        url: expUrl,
+      },
+      body
+    );
   }
 
   for (const c of certsRes.data || []) {
@@ -486,24 +543,29 @@ export async function collectPortfolioChunks(
   }
 
   for (const b of blogsRes.data || []) {
-    chunks.push({
-      sourceKey: `blog:${b.id}`,
-      sourceTable: "blog_posts",
-      sourceId: String(b.id),
-      title: `Blog: ${b.title}`,
-      url: `/blog/${b.slug}`,
-      content: [
-        `Blog Article: ${b.title}`,
-        b.category ? `Category: ${b.category}` : "",
-        b.read_min ? `Read Time: ${b.read_min} min` : "",
-        b.published_at ? `Published: ${String(b.published_at).slice(0, 10)}` : "",
-        b.excerpt ? `Excerpt: ${b.excerpt}` : "",
-        b.content ? `Content:\n${stripHtml(b.content).slice(0, 5500)}` : "",
-        Array.isArray(b.tags) && b.tags.length ? `Tags: ${b.tags.join(", ")}` : "",
-      ]
-        .filter(Boolean)
-        .join("\n"),
-    });
+    const body = [
+      `Blog Article: ${b.title}`,
+      b.category ? `Category: ${b.category}` : "",
+      b.read_min ? `Read Time: ${b.read_min} min` : "",
+      b.published_at ? `Published: ${String(b.published_at).slice(0, 10)}` : "",
+      b.excerpt ? `Excerpt: ${b.excerpt}` : "",
+      b.content ? `Content:\n${stripHtml(b.content)}` : "",
+      Array.isArray(b.tags) && b.tags.length ? `Tags: ${b.tags.join(", ")}` : "",
+    ]
+      .filter(Boolean)
+      .join("\n");
+
+    pushChunked(
+      chunks,
+      {
+        sourceKey: `blog:${b.id}`,
+        sourceTable: "blog_posts",
+        sourceId: String(b.id),
+        title: `Blog: ${b.title}`,
+        url: `/blog/${b.slug}`,
+      },
+      body
+    );
   }
 
   for (const t of testimonialsRes.data || []) {
@@ -917,7 +979,7 @@ export async function queryPortfolioRag(
   const retrievedContext = finalChunks
     .map(
       (m, i) =>
-        `[Source ${i + 1}: ${m.title}] (URL: ${m.url || "/"})\n${String(m.content || "").slice(0, 5500)}`
+        `[Source ${i + 1}: ${m.title}] (URL: ${m.url || "/"})\n${String(m.content || "")}`
     )
     .join("\n\n");
 
@@ -926,12 +988,13 @@ export async function queryPortfolioRag(
       finalChunks
         .filter((m) => m?.title && m?.url)
         .map((m) => {
+          const cleanTitle = String(m.title).replace(/\s*\(Part\s+\d+\/\d+\)$/i, "");
           const rawSim = Number(m.similarity || 0);
           const simPct =
             rawSim > 0 && rawSim <= 1
               ? Number((rawSim * 100).toFixed(1))
               : Math.min(95, 70 + Math.round(rawSim * 6));
-          return [m.url, { title: m.title, url: m.url, similarity: simPct }];
+          return [m.url, { title: cleanTitle, url: m.url, similarity: simPct }];
         })
     ).values()
   ).slice(0, 2);
