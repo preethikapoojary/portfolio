@@ -1,8 +1,9 @@
 import type { Metadata } from "next";
 import { getServiceSupabase } from "@/lib/adminAuth";
 
-export const SITE_URL =
-  process.env.NEXT_PUBLIC_APP_URL || "https://preethika-poojary.vercel.app";
+export const SITE_URL = (
+  process.env.NEXT_PUBLIC_APP_URL || "https://preethika-poojary.vercel.app"
+).replace(/\/+$/, "");
 
 export const DEFAULT_TITLE = "Preethika Poojary — Portfolio";
 export const DEFAULT_DESCRIPTION =
