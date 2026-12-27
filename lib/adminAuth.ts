@@ -62,7 +62,7 @@ export function ok<T>(data: T, status = 200) {
   return NextResponse.json({ success: true, data }, { status });
 }
 
-export function publicOk<T>(data: T, maxAge = 60, swr = 300) {
+export function publicOk<T>(data: T, maxAge = 120, swr = 900) {
   return NextResponse.json(
     { success: true, data },
     {
