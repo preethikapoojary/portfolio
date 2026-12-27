@@ -23,8 +23,14 @@ export async function getSiteProfileSeo(): Promise<{
       .maybeSingle();
 
     const imageUrl = data?.profile_photo?.url || fallbackImage;
+    const rawName = String(data?.name || "").trim();
+    const fullName = rawName
+      ? /poojary/i.test(rawName)
+        ? rawName
+        : `${rawName} Poojary`
+      : "Preethika Poojary";
     return {
-      name: data?.name ? `${data.name} Poojary` : "Preethika Poojary",
+      name: fullName,
       description: data?.title || DEFAULT_DESCRIPTION,
       imageUrl,
     };
