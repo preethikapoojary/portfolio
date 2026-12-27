@@ -1,87 +1,110 @@
 <div align="center">
-  <img src="https://readme-typing-svg.demolab.com?font=Fira+Code&pause=1000&color=6366F1&center=true&vCenter=true&width=560&lines=Preethika+Poojary+%E2%80%94+Portfolio;Next.js+15+%2B+Supabase+CMS;Editorial+Public+Showcase;Built-in+Admin+Dashboard" alt="Typing SVG" />
+  <img src="https://readme-typing-svg.demolab.com?font=Fira+Code&weight=600&pause=1000&color=22221F&center=true&vCenter=true&width=620&lines=Preethika+Poojary+%E2%80%94+Portfolio+%26+CMS;Next.js+15+%2B+Supabase+%2B+pgvector+RAG;Moana+AI+Portfolio+Copilot;Hardened+Admin+Dashboard" alt="Typing SVG" />
 </div>
 
-<h1 align="center">Preethika Poojary — Personal Portfolio &amp; CMS</h1>
+<h1 align="center">Preethika Poojary — Portfolio, CMS &amp; Moana AI Copilot</h1>
 
 <p align="center">
-  Full-stack personal portfolio website with an editorial public showcase and a built-in <b>CMS-based Admin Dashboard</b> to manage projects, experience, certificates, testimonials, blog posts, and media.
+  Full-stack editorial portfolio built with <b>Next.js 15</b> and <b>Supabase</b>, featuring a complete <b>CMS Admin Dashboard</b>, a <b>Supabase pgvector + Google Gemini RAG assistant (Moana)</b>, Google Sign-In, and hardened server-side security.
 </p>
 
 <p align="center">
-  <a href="https://preethika-poojary.vercel.app/"><img src="https://img.shields.io/badge/Live_Site-preethika--poojary.vercel.app-6366F1?style=for-the-badge&logo=vercel&logoColor=white" alt="Live Site"></a>
-  <a href="https://www.linkedin.com/in/preethikapoojary/"><img src="https://img.shields.io/badge/LinkedIn-Preethika-0077B5?style=for-the-badge&logo=linkedin&logoColor=white" alt="LinkedIn"></a>
+  <a href="https://preethika-poojary.vercel.app/"><img src="https://img.shields.io/badge/Live_Site-preethika--poojary.vercel.app-22221F?style=for-the-badge&logo=vercel&logoColor=white" alt="Live Site"></a>
+  <a href="https://preethika-poojary.vercel.app/moana"><img src="https://img.shields.io/badge/AI_Assistant-Moana_%E2%9C%A8-0A66C2?style=for-the-badge" alt="Moana AI"></a>
+  <a href="https://www.linkedin.com/in/preethikapoojary/"><img src="https://img.shields.io/badge/LinkedIn-preethikapoojary-0077B5?style=for-the-badge&logo=linkedin&logoColor=white" alt="LinkedIn"></a>
   <a href="mailto:preethikapreethika294@gmail.com"><img src="https://img.shields.io/badge/Email-Contact-D14836?style=for-the-badge&logo=gmail&logoColor=white" alt="Email"></a>
 </p>
 
 ---
 
-### ✨ Key Highlights
+### ✨ Key Features
 
-| **Editorial Public Portfolio** | **CMS-Based Admin Dashboard (`/admin`)** |
+| **Public Portfolio** | **Admin CMS (`/admin`)** |
 | :--- | :--- |
-| • **Home & Sub-Pages:** Configurable sections for About, Experience, Projects, Certificates, Testimonials, Gallery, Blog, and Contact. | • **Dynamic Content Modules:** Create, edit, reorder, and toggle visibility across Profile, Sections, Education, Skills, Coding Profiles, Projects, Experience, Achievements, Certificates, Blog, Gallery, and Resume. |
-| • **Unique Shareable URLs:** Clean slug-based detail pages for Projects (`/projects/[slug]`), Experience (`/experience/[slug]`), Certificates (`/certificates/[slug]`), Blog (`/blog/[slug]`), and Testimonials (`/testimonials-<slug>`). | • **Slug & Order Controls:** Live unique slug previews with collision protection, plus non-negative sort ordering and Home priority ordering for certificates. |
-| • **One-Click Exports:** Client-side **PDF download** for certificates and **PNG image card download** in the 3-dot menu for testimonials. | • **Moderation & Rich Media:** Testimonial approval workflow, TipTap rich-text editor, cloud media/PDF uploads, soft-delete Trash/Restore, Analytics, Activity Log, and Notes. |
+| • **Editorial Warm-Neutral Theme:** Light & dark modes (`Ctrl+Alt+L` / topbar toggle) with responsive mobile stacking. | • **Full Content Management:** Hero, About, Education, Skills, Coding Profiles, Projects, Experience, Achievements, Certificates, Testimonials, Blog, Notes, Resume & Settings. |
+| • **Clean Slug URLs:** `/projects/[slug]`, `/experience/[slug]`, `/certificates/[slug]`, `/blog/[slug]`, `/testimonials/[slug]`, and `/moana`. | • **Reordering & Soft-Delete Trash:** Drag-and-drop sort ordering, custom **Move to Trash** confirmation modals, Restore, and password-protected Permanent Delete. |
+| • **Moana AI Copilot (`Ctrl+K`):** Hover-expand floating pill, desktop modal (non-dismissible on outside click), full-screen `/moana` page, collapsible **View Sources** (1–2 sources), and shuffleable starter questions. | • **Moana AI Console (`/admin/moana`):** Live chunk breakdown, **Sync Moana** button (also in topbar), editable welcome intro with live preview, categorized starter questions CRUD, and webhook URL. |
+| • **Blog TOC & Sort/Share:** Reading time (`read_min`), editable table of contents, sort dropdown, and copy/share menus across public pages. | • **Analytics & Notes:** Visitor analytics charts, activity log, rich-text TipTap editor, crop-ready image uploads, and database-backed Notes. |
+
+---
+
+### 🤖 Moana RAG Architecture (`Supabase pgvector` + `Gemini`)
+
+- **Vector Database:** `public.rag_documents` (`vector(768)` + HNSW cosine index) and `public.match_rag_documents` RPC function.
+- **Zero-Truncation Chunking:** Long projects, experiences, and blogs are split into overlapping `4,200`-character chunks with preserved HTML table/list structure so every line is indexed.
+- **Smart Incremental Sync:** Reuses existing embeddings for unchanged chunks and calls `gemini-embedding-001` (`batchEmbedContents`) only for new/modified content.
+- **Hybrid Retrieval & Guardrails:** Combines `pgvector` semantic similarity with full-corpus keyword/phrase scoring, query-aware prioritization, follow-up query expansion, 25-minute response caching, secret/injection guards, and `gemini-3.5-flash-lite` (with automatic fallbacks).
+- **Auto-Sync Webhook:** `POST /api/rag/webhook` works with Supabase Database Webhooks / `pg_net` triggers on `about`, `site_settings`, `projects`, `experience`, `certificates`, `blog_posts`, and `testimonials`.
+
+---
+
+### 🔒 Security
+
+- **Server-Side Per-IP Lockout:** After **5 wrong password attempts**, login **and** password-reset requests are locked for **2 minutes** strictly for that IP (persisted in Supabase so clearing cookies/localStorage cannot bypass it, while other devices remain unaffected).
+- **Strict Admin Authorization:** Password and Google Sign-In both verify strictly against `public.admin_users` / `app_metadata.is_admin`.
+- **Anti-Bot & Rate Limiting:** Cloudflare Turnstile verification on auth/contact forms, burst (`4 / 12s`) and hourly (`35 / hr`) limits on Moana chat, origin checks in production, and anti-enumeration responses on forgot-password.
+- **Trash Protection:** Permanent deletion from `/admin/trash` requires re-entering the admin password.
+- **HTTP Security Headers:** CSP, HSTS, `X-Frame-Options: DENY`, `X-Content-Type-Options: nosniff`, and strict `Referrer-Policy`.
+
+---
+
+### ⚡ Performance & SEO
+
+- **Fast Page Loads:** Non-blocking shell rendering (no splash-screen gate), `optimizePackageImports` for `react-icons` & `recharts`, AVIF/WebP image optimization, immutable static asset caching, and edge CDN caching (`s-maxage=120, stale-while-revalidate=900`) on public APIs.
+- **SEO & LLM Indexing:** Dynamic `/sitemap.xml` (all public static & dynamic routes), `/robots.txt` (allows `/llms.txt`, blocks `/admin/` & `/api/`), comprehensive structured `/llms.txt`, and canonical OpenGraph/Twitter metadata on every page.
 
 ---
 
 ### 🛠️ Tech Stack
 
-<div align="center">
-
-| **Layer** | **Technologies** |
-| :--- | :--- |
-| **Framework & UI** | ![Next.js](https://img.shields.io/badge/Next.js_15-000000?style=for-the-badge&logo=nextdotjs&logoColor=white) ![React](https://img.shields.io/badge/React_19-61DAFB?style=for-the-badge&logo=react&logoColor=black) ![TypeScript](https://img.shields.io/badge/TypeScript-3178C6?style=for-the-badge&logo=typescript&logoColor=white) ![Tailwind CSS](https://img.shields.io/badge/Tailwind_CSS-06B6D4?style=for-the-badge&logo=tailwindcss&logoColor=white) ![Framer Motion](https://img.shields.io/badge/Framer_Motion-0055FF?style=for-the-badge&logo=framer&logoColor=white) |
-| **Database & Storage** | ![Supabase](https://img.shields.io/badge/Supabase-3ECF8E?style=for-the-badge&logo=supabase&logoColor=white) ![PostgreSQL](https://img.shields.io/badge/PostgreSQL-4169E1?style=for-the-badge&logo=postgresql&logoColor=white) |
-| **CMS, Charts & Exports** | ![TipTap](https://img.shields.io/badge/TipTap-0D0D0D?style=for-the-badge) ![Recharts](https://img.shields.io/badge/Recharts-22B5BF?style=for-the-badge) ![jsPDF](https://img.shields.io/badge/jsPDF-EC1C24?style=for-the-badge) |
-| **Verification & Hosting** | ![Cloudflare](https://img.shields.io/badge/Cloudflare_Turnstile-F38020?style=for-the-badge&logo=cloudflare&logoColor=white) ![Vercel](https://img.shields.io/badge/Vercel-000000?style=for-the-badge&logo=vercel&logoColor=white) |
-
-</div>
+- **Frontend:** Next.js 15 (App Router), React 19, TypeScript, Tailwind CSS, TipTap, Recharts
+- **Backend & DB:** Supabase (PostgreSQL, Auth, Storage, RLS, `pgvector`)
+- **AI & Security:** Google Gemini REST API (`gemini-embedding-001` & Flash models), Cloudflare Turnstile
+- **Hosting:** Vercel
 
 ---
 
 ### 📁 Project Structure
 
 ```text
-app/            Next.js App Router pages and API route handlers
+app/            Next.js App Router pages, SEO routes (robots, sitemap, llms.txt), and API routes
 components/
-  public/       Public layout, home sections, and sub-page views
-  admin/        CMS dashboard pages and reusable form/table components
-lib/            Shared mappers, module configs, auth helpers, and CRUD handlers
-supabase/       PostgreSQL schema and SQL migrations
-utils/          Client-side certificate PDF and testimonial PNG exporters
-api/            Frontend API client wrappers
+  public/       Public layout, Home sections, Moana AI widgets, and detail views
+  admin/        Admin CMS pages, Topbar/Sidebar, custom modals, and reusable tables/forms
+context/        Theme, Settings, AdminAuth, and AdminToast providers
+lib/            RAG engine (rag.ts), auth/lockout helpers, Turnstile, rate limiter, and mappers
+supabase/
+  schema.sql    Complete PostgreSQL + pgvector schema (single clean source of truth)
+utils/          Validation, cropping, slug/URL helpers, PDF/PNG exporters
 ```
+
+---
+
+### ⚙️ Environment Variables
+
+Copy `.env.example` to `.env.local` (and configure in Vercel **Production**):
+
+| Variable | Required | Purpose |
+| :--- | :---: | :--- |
+| `NEXT_PUBLIC_SUPABASE_URL` | Yes | Supabase project URL |
+| `NEXT_PUBLIC_SUPABASE_ANON_KEY` | Yes | Supabase public anon key |
+| `SUPABASE_SERVICE_ROLE_KEY` | Yes | Server-side Supabase admin/RAG key |
+| `NEXT_PUBLIC_APP_URL` | Yes | Canonical URL (e.g. `https://preethika-poojary.vercel.app`, no trailing `/`) |
+| `ADMIN_EMAIL` / `NEXT_PUBLIC_ADMIN_EMAIL` | Yes | Authorized admin email |
+| `GEMINI_API_KEY` | Yes (for Moana) | Google AI Studio key for embeddings & chat |
+| `NEXT_PUBLIC_TURNSTILE_SITE_KEY` / `TURNSTILE_SECRET_KEY` | Optional | Cloudflare Turnstile bot protection |
+| `NEXT_PUBLIC_SUPABASE_BUCKET` | Optional | Storage bucket (defaults to `portfolio-media`) |
+| `RAG_WEBHOOK_SECRET` | Optional | Extra header secret for `/api/rag/webhook` |
 
 ---
 
 ### 🚀 Local Setup
 
-1. **Install dependencies**
-   ```bash
-   npm install
-   ```
-2. **Set up Supabase**
-   - Create a Supabase project and run [`supabase/schema.sql`](supabase/schema.sql) (and any applicable migrations in `supabase/`) in the SQL Editor.
-3. **Configure environment variables**
-   - Copy `.env.example` to `.env.local` and add your own keys. Never commit `.env.local` or secret credentials.
-4. **Run the development server**
-   ```bash
-   npm run dev
-   ```
-   - Public site: `http://localhost:3000`
-   - Admin CMS: `http://localhost:3000/admin`
+```bash
+npm install
+cp .env.example .env.local
+# Fill in your env vars, then:
+npm run dev
+```
 
-| **Script** | **Description** |
-| :--- | :--- |
-| `npm run dev` | Start local development server |
-| `npm run build` | Create optimized production build |
-| `npm run start` | Serve production build |
-| `npm run lint` | Run ESLint checks |
-
----
-
-<p align="center">
-  <i>Designed &amp; built for clean editorial presentation and effortless CMS management.</i>
-</p>
+Run `supabase/schema.sql` once in **Supabase → SQL Editor** for a fresh database setup. No extra migration files are required.
