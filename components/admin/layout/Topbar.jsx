@@ -38,11 +38,11 @@ export default function Topbar({ onMenuClick = () => {} }) {
         >
           <FiMenu size={20} />
         </button>
-        <div className="text-xs font-medium uppercase tracking-[0.16em] text-[#89877F]">
+        <div className="hidden text-xs font-medium uppercase tracking-[0.16em] text-[#89877F] sm:block">
           Administration
         </div>
       </div>
-      <div className="flex items-center gap-2.5 sm:gap-3">
+      <div className="flex items-center gap-2 sm:gap-3">
         <div className="group relative">
           <button
             type="button"
@@ -67,18 +67,21 @@ export default function Topbar({ onMenuClick = () => {} }) {
           onClick={handleQuickSync}
           disabled={syncing}
           title="Sync Moana AI knowledge base"
-          className="inline-flex items-center gap-1.5 border border-[#DCD9D1] px-2.5 py-1.5 text-xs font-medium text-[#22221F] transition-colors hover:border-[#22221F] hover:bg-[#E9E5DC]/40 disabled:opacity-60 sm:px-3"
+          aria-label="Sync Moana"
+          className="inline-flex items-center gap-1.5 whitespace-nowrap border border-[#DCD9D1] px-2.5 py-1.5 text-xs font-medium text-[#22221F] transition-colors hover:border-[#22221F] hover:bg-[#E9E5DC]/40 disabled:opacity-60 sm:px-3"
         >
           <FiRefreshCw size={13} className={syncing ? 'animate-spin' : ''} />
-          <span>{syncing ? 'Syncing…' : 'Sync Moana'}</span>
+          <span className="hidden sm:inline">{syncing ? 'Syncing…' : 'Sync Moana'}</span>
         </button>
         <a
           href="/"
           target="_blank"
           rel="noopener noreferrer"
-          className="inline-flex items-center gap-1.5 border border-[#DCD9D1] px-2.5 py-1.5 text-xs font-medium text-[#22221F] transition-colors hover:border-[#22221F] hover:bg-[#E9E5DC]/40 sm:px-3"
+          className="inline-flex items-center gap-1 whitespace-nowrap border border-[#DCD9D1] px-2.5 py-1.5 text-xs font-medium text-[#22221F] transition-colors hover:border-[#22221F] hover:bg-[#E9E5DC]/40 sm:gap-1.5 sm:px-3"
         >
-          View Site <span aria-hidden="true">↗</span>
+          <span className="hidden sm:inline">View Site</span>
+          <span className="sm:hidden">Site</span>
+          <span aria-hidden="true">↗</span>
         </a>
       </div>
     </header>

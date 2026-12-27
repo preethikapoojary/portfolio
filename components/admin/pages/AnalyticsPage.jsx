@@ -71,7 +71,7 @@ export default function AnalyticsPage() {
       </div>
 
       {/* Overview Cards */}
-      <div className="grid grid-cols-2 gap-4 lg:grid-cols-4">
+      <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4">
         <div className="card flex items-center gap-4">
           <div className="border border-[#DCD9D1] bg-[#E9E5DC]/50 p-3 text-ink">
             <FiUsers size={20} />
