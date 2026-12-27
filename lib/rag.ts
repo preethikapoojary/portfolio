@@ -67,12 +67,56 @@ function localHashedEmbedding(text: string): number[] {
 
 const GEMINI_EMBED_MODEL = "gemini-embedding-001";
 const GEMINI_CHAT_MODELS = [
+  "gemini-3.5-flash-lite",
+  "gemini-3.5-flash",
+  "gemini-3.8-flash",
+  "gemini-flash-latest",
   "gemini-2.5-flash",
   "gemini-2.0-flash",
-  "gemini-2.0-flash-lite",
-  "gemini-1.5-flash",
-  "gemini-flash-latest",
 ];
+
+// In-memory response cache (25 min TTL, up to 120 entries)
+const RESPONSE_CACHE_TTL_MS = 25 * 60 * 1000;
+const RESPONSE_CACHE_MAX = 120;
+const responseCache = new Map<
+  string,
+  { answer: string; sources: any[]; expiresAt: number }
+>();
+
+function normalizeCacheKey(q: string): string {
+  return String(q || "")
+    .toLowerCase()
+    .replace(/[^a-z0-9\s]/g, " ")
+    .replace(/\s+/g, " ")
+    .trim();
+}
+
+function getCachedAnswer(key: string) {
+  const entry = responseCache.get(key);
+  if (!entry) return null;
+  if (entry.expiresAt < Date.now()) {
+    responseCache.delete(key);
+    return null;
+  }
+  return { answer: entry.answer, sources: entry.sources };
+}
+
+function setCachedAnswer(key: string, answer: string, sources: any[]) {
+  if (!key || !answer) return;
+  if (responseCache.size >= RESPONSE_CACHE_MAX) {
+    const oldestKey = responseCache.keys().next().value;
+    if (oldestKey) responseCache.delete(oldestKey);
+  }
+  responseCache.set(key, {
+    answer,
+    sources,
+    expiresAt: Date.now() + RESPONSE_CACHE_TTL_MS,
+  });
+}
+
+export function clearRagResponseCache() {
+  responseCache.clear();
+}
 
 function getGeminiKey(): string | undefined {
   return (
@@ -142,46 +186,68 @@ async function generateBatchEmbeddings(
     let lastErr = "";
 
     for (const model of [GEMINI_EMBED_MODEL, "text-embedding-004"]) {
-      try {
-        const res = await fetch(
-          `https://generativelanguage.googleapis.com/v1beta/models/${model}:batchEmbedContents?key=${encodeURIComponent(
-            geminiKey
-          )}`,
-          {
-            method: "POST",
-            headers: { "Content-Type": "application/json" },
-            body: JSON.stringify({
-              requests: batch.map((text) => ({
-                model: `models/${model}`,
-                content: { parts: [{ text }] },
-                outputDimensionality: EMBED_DIM,
-              })),
-            }),
-            signal: AbortSignal.timeout(20000),
-          }
-        );
-        if (res.ok) {
-          const json = await res.json();
-          const embeddings = json?.embeddings;
-          if (
-            Array.isArray(embeddings) &&
-            embeddings.length === batch.length &&
-            embeddings.every((e: any) => Array.isArray(e?.values) && e.values.length === EMBED_DIM)
-          ) {
-            for (const e of embeddings) {
-              allVectors.push(e.values);
+      let retries = 2;
+      while (retries > 0 && !batchOk) {
+        try {
+          const res = await fetch(
+            `https://generativelanguage.googleapis.com/v1beta/models/${model}:batchEmbedContents?key=${encodeURIComponent(
+              geminiKey
+            )}`,
+            {
+              method: "POST",
+              headers: { "Content-Type": "application/json" },
+              body: JSON.stringify({
+                requests: batch.map((text) => ({
+                  model: `models/${model}`,
+                  content: { parts: [{ text }] },
+                  outputDimensionality: EMBED_DIM,
+                })),
+              }),
+              signal: AbortSignal.timeout(20000),
             }
-            batchOk = true;
+          );
+          if (res.status === 429) {
+            const errJson = await res.json().catch(() => ({}));
+            const msg = errJson?.error?.message || "Rate limit exceeded";
+            if (/per day|day limit/i.test(msg)) {
+              lastErr = `${model} (429): ${msg}`;
+              break;
+            }
+            retries -= 1;
+            lastErr = `${model} (429): ${msg}`;
+            if (retries > 0) {
+              await new Promise((r) => setTimeout(r, 1500));
+              continue;
+            }
             break;
           }
-          lastErr = `Invalid embedding vector shape from ${model}`;
-        } else {
-          const errJson = await res.json().catch(() => ({}));
-          lastErr = `${model} (${res.status}): ${errJson?.error?.message || res.statusText}`;
+          if (res.ok) {
+            const json = await res.json();
+            const embeddings = json?.embeddings;
+            if (
+              Array.isArray(embeddings) &&
+              embeddings.length === batch.length &&
+              embeddings.every((e: any) => Array.isArray(e?.values) && e.values.length === EMBED_DIM)
+            ) {
+              for (const e of embeddings) {
+                allVectors.push(e.values);
+              }
+              batchOk = true;
+              break;
+            }
+            lastErr = `Invalid embedding vector shape from ${model}`;
+            break;
+          } else {
+            const errJson = await res.json().catch(() => ({}));
+            lastErr = `${model} (${res.status}): ${errJson?.error?.message || res.statusText}`;
+            break;
+          }
+        } catch (e: any) {
+          lastErr = e?.message || `Failed to reach ${model}`;
+          break;
         }
-      } catch (e: any) {
-        lastErr = e?.message || `Failed to reach ${model}`;
       }
+      if (batchOk) break;
     }
 
     if (!batchOk) {
@@ -429,12 +495,73 @@ export async function collectPortfolioChunks(
   return chunks;
 }
 
+function parseEmbeddingVector(raw: any): number[] | null {
+  if (Array.isArray(raw) && raw.length === EMBED_DIM) return raw;
+  if (typeof raw === "string") {
+    try {
+      const parsed = JSON.parse(raw);
+      if (Array.isArray(parsed) && parsed.length === EMBED_DIM) return parsed;
+    } catch {
+      return null;
+    }
+  }
+  return null;
+}
+
 export async function syncAllPortfolioRag(supabase: SupabaseClient) {
   const chunks = await collectPortfolioChunks(supabase);
   const nowIso = new Date().toISOString();
 
-  const texts = chunks.map((chunk) => `${chunk.title}\n${chunk.content}`);
-  const { vectors, provider } = await generateBatchEmbeddings(texts);
+  // Smart incremental ingestion: reuse existing embeddings when content is unchanged
+  const { data: existingRows } = await supabase
+    .from("rag_documents")
+    .select("source_key, title, source_table, url, content, embedding");
+
+  const existingMap = new Map<
+    string,
+    { title: string; source_table: string; url: string; content: string; embedding: number[] }
+  >();
+  for (const row of existingRows || []) {
+    const vec = parseEmbeddingVector(row.embedding);
+    if (vec && row.source_key) {
+      existingMap.set(row.source_key, {
+        title: row.title,
+        source_table: row.source_table,
+        url: row.url,
+        content: row.content,
+        embedding: vec,
+      });
+    }
+  }
+
+  const toEmbedIndices: number[] = [];
+  const toEmbedTexts: string[] = [];
+  const finalVectors: (number[] | null)[] = new Array(chunks.length).fill(null);
+
+  chunks.forEach((chunk, idx) => {
+    const prev = existingMap.get(chunk.sourceKey);
+    if (
+      prev &&
+      prev.title === chunk.title &&
+      prev.source_table === chunk.sourceTable &&
+      prev.url === chunk.url &&
+      prev.content === chunk.content
+    ) {
+      finalVectors[idx] = prev.embedding;
+    } else {
+      toEmbedIndices.push(idx);
+      toEmbedTexts.push(`${chunk.title}\n${chunk.content}`);
+    }
+  });
+
+  let provider: "gemini" | "local" = getGeminiKey() ? "gemini" : "local";
+  if (toEmbedTexts.length > 0) {
+    const batch = await generateBatchEmbeddings(toEmbedTexts);
+    provider = batch.provider;
+    batch.vectors.forEach((vec, i) => {
+      finalVectors[toEmbedIndices[i]] = vec;
+    });
+  }
 
   const rows = chunks.map((chunk, idx) => ({
     source_key: chunk.sourceKey,
@@ -444,11 +571,11 @@ export async function syncAllPortfolioRag(supabase: SupabaseClient) {
     url: chunk.url,
     content: chunk.content,
     metadata: chunk.metadata || {},
-    embedding: vectors[idx],
+    embedding: finalVectors[idx] as number[],
     updated_at: nowIso,
   }));
 
-  // Replace stale chunks cleanly
+  // Replace stale chunks cleanly and insert in batches of 50
   const { error: delErr } = await supabase
     .from("rag_documents")
     .delete()
@@ -457,14 +584,25 @@ export async function syncAllPortfolioRag(supabase: SupabaseClient) {
     throw new Error(delErr.message);
   }
 
-  if (rows.length > 0) {
-    const { error: insErr } = await supabase.from("rag_documents").insert(rows);
+  const INSERT_BATCH = 50;
+  for (let i = 0; i < rows.length; i += INSERT_BATCH) {
+    const { error: insErr } = await supabase
+      .from("rag_documents")
+      .insert(rows.slice(i, i + INSERT_BATCH));
     if (insErr) {
       throw new Error(insErr.message);
     }
   }
 
-  return { count: rows.length, syncedAt: nowIso, provider };
+  clearRagResponseCache();
+
+  return {
+    count: rows.length,
+    reused: chunks.length - toEmbedIndices.length,
+    embedded: toEmbedIndices.length,
+    syncedAt: nowIso,
+    provider,
+  };
 }
 
 async function buildGroundTruthSummary(supabase: SupabaseClient): Promise<string> {
@@ -509,17 +647,47 @@ async function buildGroundTruthSummary(supabase: SupabaseClient): Promise<string
     .join("\n");
 }
 
+export interface ChatHistoryItem {
+  role: "user" | "assistant";
+  content: string;
+}
+
 export async function queryPortfolioRag(
   supabase: SupabaseClient,
-  rawQuestion: string
+  rawQuestion: string,
+  history: ChatHistoryItem[] = []
 ) {
   const question = sanitizePlainText(rawQuestion, 500);
   if (!question) {
     return { answer: "Please enter a question.", sources: [] };
   }
 
+  // Follow-up query expansion using the previous user turn when short or pronoun-heavy
+  const userHistory = (Array.isArray(history) ? history : [])
+    .filter((m) => m?.role === "user" && typeof m?.content === "string" && m.content.trim())
+    .map((m) => sanitizePlainText(m.content, 300));
+
+  let vectorQuery = question;
+  if (userHistory.length > 1) {
+    const prevQuery = userHistory[userHistory.length - 2];
+    const isFollowUp =
+      question.length < 50 ||
+      /\b(it|its|she|her|they|them|stack|tech|technologies|built|build|more|why|how|who|role|teammates)\b/i.test(
+        question
+      );
+    if (isFollowUp && prevQuery && prevQuery.toLowerCase() !== question.toLowerCase()) {
+      vectorQuery = `${prevQuery} — ${question}`;
+    }
+  }
+
+  const cacheKey = normalizeCacheKey(vectorQuery);
+  const cached = getCachedAnswer(cacheKey);
+  if (cached) {
+    return { ...cached, cached: true };
+  }
+
   const [queryEmbedding, groundTruth] = await Promise.all([
-    generateEmbedding(question),
+    generateEmbedding(vectorQuery),
     buildGroundTruthSummary(supabase),
   ]);
 
@@ -688,6 +856,46 @@ RESPONSE STYLE:
 
   const geminiKey = getGeminiKey();
   if (geminiKey) {
+    // Build strict alternating user/model conversation turns for Gemini
+    const recentHistory = (Array.isArray(history) ? history : [])
+      .filter(
+        (m) =>
+          (m?.role === "user" || m?.role === "assistant") &&
+          typeof m?.content === "string" &&
+          m.content.trim()
+      )
+      .slice(-6)
+      .slice(0, -1); // exclude current question; we append it with full context below
+
+    const geminiContents: Array<{ role: "user" | "model"; parts: Array<{ text: string }> }> = [];
+    for (const turn of recentHistory) {
+      const role: "user" | "model" = turn.role === "assistant" ? "model" : "user";
+      const text = sanitizePlainText(turn.content, 600);
+      if (!text) continue;
+      if (geminiContents.length === 0) {
+        if (role !== "user") continue; // Gemini requires first turn to be 'user'
+        geminiContents.push({ role: "user", parts: [{ text }] });
+      } else {
+        const last = geminiContents[geminiContents.length - 1];
+        if (last.role === role) {
+          last.parts[0].text += `\n${text}`;
+        } else {
+          geminiContents.push({ role, parts: [{ text }] });
+        }
+      }
+    }
+
+    const currentTurnText = `PORTFOLIO CONTEXT:\n${fullContext}\n\nVISITOR QUESTION:\n${question}`;
+    if (
+      geminiContents.length > 0 &&
+      geminiContents[geminiContents.length - 1].role === "user"
+    ) {
+      geminiContents[geminiContents.length - 1].parts[0].text += `\n\n${currentTurnText}`;
+    } else {
+      geminiContents.push({ role: "user", parts: [{ text: currentTurnText }] });
+    }
+
+    let lastGeminiError = "";
     for (const model of GEMINI_CHAT_MODELS) {
       try {
         const res = await fetch(
@@ -699,31 +907,31 @@ RESPONSE STYLE:
             headers: { "Content-Type": "application/json" },
             body: JSON.stringify({
               systemInstruction: { parts: [{ text: systemInstruction }] },
-              contents: [
-                {
-                  role: "user",
-                  parts: [
-                    {
-                      text: `PORTFOLIO CONTEXT:\n${fullContext}\n\nVISITOR QUESTION:\n${question}`,
-                    },
-                  ],
-                },
-              ],
+              contents: geminiContents,
               generationConfig: { temperature: 0.25, maxOutputTokens: 900 },
             }),
-            signal: AbortSignal.timeout(20000),
+            signal: AbortSignal.timeout(15000),
           }
         );
         if (res.ok) {
           const json = await res.json();
           const text = json?.candidates?.[0]?.content?.parts?.[0]?.text?.trim();
           if (text) {
+            setCachedAnswer(cacheKey, text, sources);
             return { answer: text, sources };
           }
+        } else {
+          const errText = await res.text().catch(() => "");
+          lastGeminiError = `${model} (${res.status}): ${errText.slice(0, 200)}`;
+          console.warn("Moana Gemini model error:", lastGeminiError);
         }
-      } catch {
-        // Try next model or fallback
+      } catch (err: any) {
+        lastGeminiError = `${model}: ${err?.message || "fetch error"}`;
+        console.warn("Moana Gemini fetch error:", lastGeminiError);
       }
+    }
+    if (lastGeminiError) {
+      console.error("All Moana Gemini models failed:", lastGeminiError);
     }
   }
 

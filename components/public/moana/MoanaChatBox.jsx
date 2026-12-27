@@ -108,11 +108,18 @@ export default function MoanaChatBox({ isFullScreen = false }) {
     ]);
     setLoading(true);
 
+    const historyPayload = [
+      ...messages.filter((m) => m.id !== 'welcome' && m.content),
+      { role: 'user', content: text },
+    ]
+      .slice(-8)
+      .map((m) => ({ role: m.role, content: m.content }));
+
     try {
       const res = await fetch('/api/rag/chat', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ question: text }),
+        body: JSON.stringify({ question: text, messages: historyPayload }),
       });
       const json = await res.json();
       if (!res.ok || !json?.success) {
