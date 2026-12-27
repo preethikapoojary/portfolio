@@ -846,42 +846,27 @@ export async function queryPortfolioRag(
     return { ...cached, cached: true };
   }
 
-  const [queryEmbedding, groundTruth] = await Promise.all([
+  const [queryEmbedding, groundTruth, allDocsRes] = await Promise.all([
     generateEmbedding(vectorQuery),
     buildGroundTruthSummary(supabase),
+    supabase.from("rag_documents").select("id, source_table, title, url, content"),
   ]);
 
-  let matches: any[] = [];
   const { data: rpcMatches } = await supabase.rpc("match_rag_documents", {
     query_embedding: queryEmbedding,
-    match_threshold: 0.15,
-    match_count: 10,
+    match_threshold: 0.12,
+    match_count: 15,
   });
 
-  if (Array.isArray(rpcMatches) && rpcMatches.length > 0) {
-    matches = rpcMatches;
-  } else {
-    // Keyword fallback if RPC returns empty
-    const keywords = question
-      .toLowerCase()
-      .split(/\s+/)
-      .filter((w) => w.length >= 3)
-      .slice(0, 5);
-    const { data: allDocs } = await supabase
-      .from("rag_documents")
-      .select("id, source_table, title, url, content")
-      .limit(60);
-    if (Array.isArray(allDocs)) {
-      matches = allDocs
-        .map((doc) => {
-          const hay = `${doc.title}\n${doc.content}`.toLowerCase();
-          const score = keywords.reduce((acc, k) => (hay.includes(k) ? acc + 1 : acc), 0);
-          return { ...doc, similarity: score };
-        })
-        .sort((a, b) => b.similarity - a.similarity)
-        .slice(0, 8);
-    }
+  // Hybrid merge: combine pgvector semantic matches with FULL-TABLE exact keyword matches
+  const mergedMap = new Map<string, any>();
+  for (const doc of Array.isArray(allDocsRes?.data) ? allDocsRes.data : []) {
+    mergedMap.set(String(doc.id), { ...doc, similarity: 0 });
   }
+  for (const m of Array.isArray(rpcMatches) ? rpcMatches : []) {
+    mergedMap.set(String(m.id), { ...(mergedMap.get(String(m.id)) || {}), ...m });
+  }
+  const matches: any[] = Array.from(mergedMap.values());
 
   // Query-aware source filtering & prioritization (Sarathi architecture)
   const isContactQuery = /\b(contact|hire|hiring|email|reach|message|linkedin|github|resume|connect|touch|collaborate)\b/i.test(question);
@@ -939,7 +924,7 @@ export async function queryPortfolioRag(
   const stopWords = new Set([
     "about", "for", "the", "and", "with", "from", "that", "this", "what", "who",
     "how", "tell", "me", "preethika", "poojary", "her", "she", "portfolio",
-    "testimonial", "testimonials", "project", "projects", "experience", "blog",
+    "details", "give", "find", "does", "did", "was", "are", "have", "has",
   ]);
   const specificTerms = question
     .toLowerCase()
@@ -947,34 +932,49 @@ export async function queryPortfolioRag(
     .split(/\s+/)
     .filter((w) => w.length >= 3 && !stopWords.has(w));
 
-  const rankedList =
-    specificTerms.length > 0
-      ? [...retrievedList].sort((a, b) => {
-          const aTitle = String(a.title || "").toLowerCase();
-          const bTitle = String(b.title || "").toLowerCase();
-          const aBody = `${aTitle}\n${String(a.content || "").toLowerCase()}`;
-          const bBody = `${bTitle}\n${String(b.content || "").toLowerCase()}`;
-          const aScore = specificTerms.reduce(
-            (acc, t) => acc + (aTitle.includes(t) ? 5 : 0) + (aBody.includes(t) ? 1 : 0),
-            0
-          );
-          const bScore = specificTerms.reduce(
-            (acc, t) => acc + (bTitle.includes(t) ? 5 : 0) + (bBody.includes(t) ? 1 : 0),
-            0
-          );
-          if (bScore !== aScore) return bScore - aScore;
-          return Number(b.similarity || 0) - Number(a.similarity || 0);
-        })
-      : retrievedList;
+  const queryNorm = question.toLowerCase().replace(/[^a-z0-9\s]/g, " ").replace(/\s+/g, " ").trim();
 
-  const topTitleMatched =
-    specificTerms.length > 0
-      ? rankedList.filter((m) =>
-          specificTerms.some((t) => String(m.title || "").toLowerCase().includes(t))
-        )
-      : [];
+  const scoreChunk = (c: any) => {
+    const title = String(c.title || "").toLowerCase();
+    const body = String(c.content || "").toLowerCase();
+    const hay = `${title}\n${body}`;
+    let score = Number(c.similarity || 0) * 10;
 
-  const finalChunks = (topTitleMatched.length > 0 ? topTitleMatched : rankedList).slice(0, 4);
+    // Exact multi-word phrase boost (e.g. "pranav shenoy", "pranav r", "blood bank")
+    if (queryNorm.length >= 4 && hay.includes(queryNorm)) score += 12;
+
+    // Per-term match boost in BOTH title and body across ALL chunks
+    let matchedTerms = 0;
+    for (const t of specificTerms) {
+      const inTitle = title.includes(t);
+      const inBody = body.includes(t);
+      if (inTitle) score += 6;
+      if (inBody) score += 5;
+      if (inTitle || inBody) matchedTerms += 1;
+    }
+
+    // Bonus when a single chunk matches ALL/MOST specific terms together
+    if (specificTerms.length >= 2 && matchedTerms === specificTerms.length) {
+      score += 15;
+    } else if (specificTerms.length >= 2 && matchedTerms >= 2) {
+      score += matchedTerms * 3;
+    }
+
+    // Light intent boost (never drops a matching chunk from another table!)
+    if (isContactQuery && (c.source_table === "contact" || c.source_table === "about")) score += 8;
+    if (isTestimonialQuery && c.source_table === "testimonials") score += 8;
+    if (isProjectQuery && !isTestimonialQuery && c.source_table === "projects") score += 6;
+    if (isExperienceQuery && !isTestimonialQuery && c.source_table === "experience") score += 6;
+    if (isCertificateQuery && !isTestimonialQuery && c.source_table === "certificates") score += 6;
+    if (isBlogQuery && !isTestimonialQuery && c.source_table === "blog_posts") score += 6;
+    if ((isAboutQuery || isSkillQuery) && !isTestimonialQuery && c.source_table === "about") score += 5;
+
+    return score;
+  };
+
+  const finalChunks = [...matches]
+    .sort((a, b) => scoreChunk(b) - scoreChunk(a))
+    .slice(0, 6);
 
   const retrievedContext = finalChunks
     .map(
