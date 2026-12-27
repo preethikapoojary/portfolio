@@ -328,6 +328,12 @@ export async function collectPortfolioChunks(
         .join("\n"),
     });
 
+    const socialList = Array.isArray(about.social_links) ? about.social_links : [];
+    const linkedinUrl =
+      socialList.find((s: any) => /linkedin/i.test(String(s?.platform || s?.url || "")))?.url || "";
+    const githubUrl =
+      socialList.find((s: any) => /github/i.test(String(s?.platform || s?.url || "")))?.url || "";
+
     chunks.push({
       sourceKey: "about:contact",
       sourceTable: "contact",
@@ -337,8 +343,8 @@ export async function collectPortfolioChunks(
       content: [
         `How to contact ${about.name || "Preethika Poojary"}:`,
         about.email ? `Email: ${about.email}` : "",
-        about.linkedin_url ? `LinkedIn: ${about.linkedin_url}` : "",
-        about.github_url ? `GitHub: ${about.github_url}` : "",
+        linkedinUrl ? `LinkedIn: ${linkedinUrl}` : "",
+        githubUrl ? `GitHub: ${githubUrl}` : "",
         about.location ? `Location: ${about.location}` : "",
         "Contact Form: /contact (visitors can send a direct message on the Contact page).",
       ]
@@ -608,13 +614,42 @@ export async function syncAllPortfolioRag(supabase: SupabaseClient) {
 async function buildGroundTruthSummary(supabase: SupabaseClient): Promise<string> {
   const [aboutRes, settingsRes, projectsRes, expRes, certsRes, blogsRes, testimonialsRes] =
     await Promise.all([
-      supabase.from("about").select("name, title, location, email, linkedin_url, github_url, skills, education").limit(1).maybeSingle(),
+      supabase
+        .from("about")
+        .select("name, title, location, email, social_links, skills, education")
+        .limit(1)
+        .maybeSingle(),
       supabase.from("site_settings").select("hero").limit(1).maybeSingle(),
-      supabase.from("projects").select("title, category, slug, tech_stack").eq("is_visible", true).eq("is_archived", false).order("sort_order", { ascending: true }),
-      supabase.from("experience").select("title, organization, category, slug, duration").eq("is_visible", true).eq("is_archived", false).order("sort_order", { ascending: true }),
-      supabase.from("certificates").select("title, issuer, slug").eq("is_visible", true).eq("is_archived", false).order("sort_order", { ascending: true }),
-      supabase.from("blog_posts").select("title, category, slug, read_min").eq("status", "published").eq("is_archived", false).order("published_at", { ascending: false }),
-      supabase.from("testimonials").select("name, role, slug").eq("status", "approved").eq("is_visible", true).eq("is_archived", false),
+      supabase
+        .from("projects")
+        .select("title, category, slug, short_description, technologies")
+        .eq("is_visible", true)
+        .eq("is_archived", false)
+        .order("order", { ascending: true }),
+      supabase
+        .from("experience")
+        .select("title, company, role, entry_type, slug, start_date, end_date, is_current")
+        .eq("is_visible", true)
+        .eq("is_archived", false)
+        .order("order", { ascending: true }),
+      supabase
+        .from("certificates")
+        .select("title, issuer, slug")
+        .eq("is_visible", true)
+        .eq("is_archived", false)
+        .order("order", { ascending: true }),
+      supabase
+        .from("blog_posts")
+        .select("title, category, slug, read_min")
+        .eq("status", "published")
+        .eq("is_archived", false)
+        .order("published_at", { ascending: false }),
+      supabase
+        .from("testimonials")
+        .select("name, role, slug")
+        .eq("status", "approved")
+        .eq("is_visible", true)
+        .eq("is_archived", false),
     ]);
 
   const about = aboutRes.data;
@@ -623,10 +658,24 @@ async function buildGroundTruthSummary(supabase: SupabaseClient): Promise<string
   const certs = certsRes.data || [];
   const blogs = blogsRes.data || [];
   const testimonials = testimonialsRes.data || [];
+  const socialList = Array.isArray(about?.social_links) ? about.social_links : [];
+  const linkedinUrl =
+    socialList.find((s: any) => /linkedin/i.test(String(s?.platform || s?.url || "")))?.url || "";
+  const githubUrl =
+    socialList.find((s: any) => /github/i.test(String(s?.platform || s?.url || "")))?.url || "";
   const skills = Array.isArray(about?.skills) ? about.skills.map((s: any) => s.name).filter(Boolean) : [];
   const edu = Array.isArray(about?.education)
-    ? about.education.map((e: any) => `${e.degree || ""} ${e.field ? `in ${e.field}` : ""} @ ${e.institution || ""} (${e.grade || ""})`).join("; ")
+    ? about.education
+        .map((e: any) => `${e.degree || ""} ${e.field ? `in ${e.field}` : ""} @ ${e.institution || ""} (${e.grade || ""})`)
+        .join("; ")
     : "";
+
+  const formatExpDate = (e: any) => {
+    const start = e.start_date ? String(e.start_date).slice(0, 7) : "";
+    const end = e.is_current ? "Present" : e.end_date ? String(e.end_date).slice(0, 7) : "";
+    if (start && end) return `${start} – ${end}`;
+    return start || end || "";
+  };
 
   return [
     `CORE IDENTITY & LIVE PORTFOLIO GROUND TRUTH FOR ${(about?.name || "Preethika Poojary").toUpperCase()}:`,
@@ -636,12 +685,33 @@ async function buildGroundTruthSummary(supabase: SupabaseClient): Promise<string
     about?.location ? `- Location: ${about.location}` : "",
     edu ? `- Education: ${edu}` : "",
     skills.length ? `- Skills (${skills.length}): ${skills.join(", ")}` : "",
-    `- Contact: Email ${about?.email || "preethikapreethika294@gmail.com"} | Portfolio /contact | LinkedIn ${about?.linkedin_url || ""} | GitHub ${about?.github_url || ""}`,
-    `- Projects (${projects.length} total): ${projects.map((p: any) => `[${p.title}](/projects/${p.slug}) (${p.category || ""}; ${(p.tech_stack || []).join(", ")})`).join(" | ")}`,
-    `- Experience & Hackathons (${exps.length} total): ${exps.map((e: any) => `[${e.title}](/experience/${e.slug}) @ ${e.organization || ""} (${e.duration || ""})`).join(" | ")}`,
-    `- Certificates (${certs.length} total): ${certs.slice(0, 18).map((c: any) => `[${c.title}](/certificates/${c.slug}) (${c.issuer || ""})`).join(" | ")}${certs.length > 18 ? ` (+${certs.length - 18} more on /certificates)` : ""}`,
-    `- Published Blogs (${blogs.length} total): ${blogs.map((b: any) => `[${b.title}](/blog/${b.slug}) (${b.read_min || 5} min read)`).join(" | ")}`,
-    `- Approved Testimonials (${testimonials.length} total): ${testimonials.map((t: any) => `[${t.name}](/testimonials/${t.slug}) (${t.role || ""})`).join(" | ")}`,
+    `- Contact: Email ${about?.email || "preethikapreethika294@gmail.com"} | Portfolio /contact${linkedinUrl ? ` | LinkedIn ${linkedinUrl}` : ""}${githubUrl ? ` | GitHub ${githubUrl}` : ""}`,
+    `- Projects (${projects.length} total): ${projects
+      .map(
+        (p: any) =>
+          `[${p.title}](/projects/${p.slug}) (${p.category || "General"}${
+            Array.isArray(p.technologies) && p.technologies.length ? `; ${p.technologies.join(", ")}` : ""
+          }${p.short_description ? ` — ${p.short_description}` : ""})`
+      )
+      .join(" | ")}`,
+    `- Experience & Hackathons (${exps.length} total): ${exps
+      .map(
+        (e: any) =>
+          `[${e.title || e.role}](/experience/${e.slug})${e.company ? ` @ ${e.company}` : ""}${
+            formatExpDate(e) ? ` (${formatExpDate(e)})` : ""
+          }`
+      )
+      .join(" | ")}`,
+    `- Certificates (${certs.length} total): ${certs
+      .slice(0, 20)
+      .map((c: any) => `[${c.title}](/certificates/${c.slug}) (${c.issuer || ""})`)
+      .join(" | ")}${certs.length > 20 ? ` (+${certs.length - 20} more on /certificates)` : ""}`,
+    `- Published Blogs (${blogs.length} total): ${blogs
+      .map((b: any) => `[${b.title}](/blog/${b.slug}) (${b.read_min || 5} min read)`)
+      .join(" | ")}`,
+    `- Approved Testimonials (${testimonials.length} total): ${testimonials
+      .map((t: any) => `[${t.name}](/testimonials/${t.slug}) (${t.role || ""})`)
+      .join(" | ")}`,
   ]
     .filter(Boolean)
     .join("\n");
