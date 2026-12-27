@@ -14,10 +14,23 @@ import { useSettings } from '@/context/SettingsContext';
 
 const DEFAULT_MOANA_QUESTIONS = [
   'What projects has Preethika built?',
-  'Tell me about her Smart India Hackathon 2026 experience.',
-  'What are her core AI/ML and full-stack skills?',
-  'Tell me about The Startup Chase 2.0 win.',
-  'What internships and hackathons has she completed?',
+  'Give me a summary of the YojanaSethu project and its tech stack.',
+  'Give me a summary of the Blood Bank Management System (DBMS) project.',
+  'Tell me about the Fake News Detection using Machine Learning project.',
+  'How does Preethika’s AI-Driven Phishing Email Detection project work?',
+  'Tell me about the Event Management System desktop application.',
+  'Summarize Preethika’s AI Insights into Asia’s Development Landscape study.',
+  'What are Preethika’s core AI/ML and full-stack skills?',
+  'Tell me about Preethika’s experience at Smart India Hackathon (SIH) 2026.',
+  'What was Preethika’s role as Team Leader at Nexathon 2026?',
+  'Tell me about the 1st place win at The Startup Chase 2.0.',
+  'What did Preethika work on during her AI & Machine Learning internship?',
+  'How many technical blog posts has Preethika written?',
+  'Give me a summary of Preethika’s blog "My Journey into Machine Learning".',
+  'How many verified certificates does Preethika have?',
+  'What did Pranav R say about Preethika?',
+  'What did Prajwala Vasudev Gouda say about Preethika?',
+  'Where does Preethika study and what is her CGPA?',
   'How can I contact Preethika?',
 ];
 

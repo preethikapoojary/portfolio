@@ -42,58 +42,168 @@ const QUESTION_CATEGORIES = [
 ];
 
 const DEFAULT_QUESTION_ITEMS = [
+  // Skills & Architecture
   {
-    id: 'q-1',
-    category: 'Projects',
-    question: 'What projects has Preethika built?',
+    id: 'q-skill-1',
+    category: 'Skills & Architecture',
+    question: 'What are Preethika’s core AI/ML and full-stack skills?',
     active: true,
   },
   {
-    id: 'q-2',
+    id: 'q-skill-2',
+    category: 'Skills & Architecture',
+    question: 'What programming languages, frameworks, and databases does Preethika use?',
+    active: true,
+  },
+  {
+    id: 'q-skill-3',
+    category: 'Skills & Architecture',
+    question: 'What NLP and machine learning libraries has Preethika worked with?',
+    active: true,
+  },
+  {
+    id: 'q-skill-4',
+    category: 'Skills & Architecture',
+    question: 'How does Preethika use Next.js, Supabase, and Gemini AI in her projects?',
+    active: true,
+  },
+  // Hackathons & Milestones
+  {
+    id: 'q-hack-1',
     category: 'Hackathons & Milestones',
-    question: 'Tell me about her Smart India Hackathon 2026 experience.',
+    question: 'Tell me about Preethika’s experience at Smart India Hackathon (SIH) 2026.',
     active: true,
   },
   {
-    id: 'q-3',
+    id: 'q-hack-2',
+    category: 'Hackathons & Milestones',
+    question: 'What was Preethika’s role as Team Leader at Nexathon 2026?',
+    active: true,
+  },
+  {
+    id: 'q-hack-3',
     category: 'Hackathons & Milestones',
     question: 'Tell me about the 1st place win at The Startup Chase 2.0.',
     active: true,
   },
   {
-    id: 'q-4',
+    id: 'q-hack-4',
     category: 'Hackathons & Milestones',
-    question: 'Tell me about her role in Nexathon 2026 & YojanaSethu.',
+    question: 'What did Preethika work on during her AI & Machine Learning internship?',
     active: true,
   },
   {
-    id: 'q-5',
-    category: 'Skills & Architecture',
-    question: 'What are her core AI/ML and full-stack skills?',
+    id: 'q-hack-5',
+    category: 'Hackathons & Milestones',
+    question: 'Tell me about Preethika’s IEEE AIDE 2026 research presentation.',
+    active: true,
+  },
+  // Projects
+  {
+    id: 'q-proj-1',
+    category: 'Projects',
+    question: 'What projects has Preethika built?',
     active: true,
   },
   {
-    id: 'q-6',
+    id: 'q-proj-2',
+    category: 'Projects',
+    question: 'Give me a summary of the YojanaSethu project and its tech stack.',
+    active: true,
+  },
+  {
+    id: 'q-proj-3',
+    category: 'Projects',
+    question: 'Tell me about the Fake News Detection using Machine Learning project.',
+    active: true,
+  },
+  {
+    id: 'q-proj-4',
+    category: 'Projects',
+    question: 'How does Preethika’s AI-Driven Phishing Email Detection project work?',
+    active: true,
+  },
+  {
+    id: 'q-proj-5',
+    category: 'Projects',
+    question: 'Give me a summary of the Blood Bank Management System (DBMS) project.',
+    active: true,
+  },
+  {
+    id: 'q-proj-6',
+    category: 'Projects',
+    question: 'Tell me about the Event Management System desktop application.',
+    active: true,
+  },
+  {
+    id: 'q-proj-7',
+    category: 'Projects',
+    question: 'Summarize Preethika’s AI Insights into Asia’s Development Landscape study.',
+    active: true,
+  },
+  // Blogs
+  {
+    id: 'q-blog-1',
     category: 'Blogs',
-    question: 'What technical blog posts has Preethika written?',
+    question: 'How many technical blog posts has Preethika written?',
     active: true,
   },
   {
-    id: 'q-7',
+    id: 'q-blog-2',
+    category: 'Blogs',
+    question: 'Give me a summary of Preethika’s blog "My Journey into Machine Learning".',
+    active: true,
+  },
+  // Certificates
+  {
+    id: 'q-cert-1',
     category: 'Certificates',
     question: 'How many verified certificates does Preethika have?',
     active: true,
   },
   {
-    id: 'q-8',
+    id: 'q-cert-2',
+    category: 'Certificates',
+    question: 'What notable certifications and workshops has Preethika completed?',
+    active: true,
+  },
+  // Testimonials
+  {
+    id: 'q-test-1',
+    category: 'Testimonials',
+    question: 'What did Pranav R say about Preethika?',
+    active: true,
+  },
+  {
+    id: 'q-test-2',
+    category: 'Testimonials',
+    question: 'What did Prajwala Vasudev Gouda say about Preethika?',
+    active: true,
+  },
+  // About & Education
+  {
+    id: 'q-about-1',
     category: 'About & Education',
     question: 'Where does Preethika study and what is her CGPA?',
     active: true,
   },
   {
-    id: 'q-9',
+    id: 'q-about-2',
+    category: 'About & Education',
+    question: 'Who is Preethika Poojary and what are her career goals?',
+    active: true,
+  },
+  // Contact
+  {
+    id: 'q-contact-1',
     category: 'Contact',
     question: 'How can I contact Preethika?',
+    active: true,
+  },
+  {
+    id: 'q-contact-2',
+    category: 'Contact',
+    question: 'Where can I find Preethika’s LinkedIn, GitHub, and resume?',
     active: true,
   },
 ];
@@ -555,22 +665,24 @@ export default function MoanaPage() {
             </p>
           </div>
 
-          <select
-            value={categoryFilter}
-            onChange={(e) => setCategoryFilter(e.target.value)}
-            className="input w-full text-xs sm:w-auto sm:min-w-[180px]"
-          >
-            <option value="All">All Categories ({items.length})</option>
-            {QUESTION_CATEGORIES.map((cat) => {
-              const count = items.filter((it) => it.category === cat).length;
-              if (count === 0) return null;
-              return (
-                <option key={cat} value={cat}>
-                  {cat} ({count})
-                </option>
-              );
-            })}
-          </select>
+          <div className="w-full shrink-0 sm:w-52">
+            <select
+              value={categoryFilter}
+              onChange={(e) => setCategoryFilter(e.target.value)}
+              className="w-full border border-[#DCD9D1] bg-[#F6F4EF] px-3 py-2 text-xs text-[#22221F] outline-none focus:border-[#22221F]"
+            >
+              <option value="All">All Categories ({items.length})</option>
+              {QUESTION_CATEGORIES.map((cat) => {
+                const count = items.filter((it) => it.category === cat).length;
+                if (count === 0) return null;
+                return (
+                  <option key={cat} value={cat}>
+                    {cat} ({count})
+                  </option>
+                );
+              })}
+            </select>
+          </div>
         </div>
 
         {/* Add New Question Form */}
@@ -583,19 +695,21 @@ export default function MoanaPage() {
             value={newQuestion}
             onChange={(e) => setNewQuestion(e.target.value)}
             placeholder="Add a new question visitors can ask Moana (e.g. 'Tell me about YojanaSethu')…"
-            className="input min-w-0 flex-1 text-sm"
+            className="min-w-0 flex-1 border border-[#DCD9D1] bg-[#F6F4EF] px-3.5 py-2 text-sm text-[#22221F] outline-none focus:border-[#22221F]"
           />
-          <select
-            value={newCategory}
-            onChange={(e) => setNewCategory(e.target.value)}
-            className="input w-full text-xs sm:w-44"
-          >
-            {QUESTION_CATEGORIES.map((cat) => (
-              <option key={cat} value={cat}>
-                {cat}
-              </option>
-            ))}
-          </select>
+          <div className="w-full shrink-0 sm:w-48">
+            <select
+              value={newCategory}
+              onChange={(e) => setNewCategory(e.target.value)}
+              className="w-full border border-[#DCD9D1] bg-[#F6F4EF] px-3 py-2 text-xs text-[#22221F] outline-none focus:border-[#22221F]"
+            >
+              {QUESTION_CATEGORIES.map((cat) => (
+                <option key={cat} value={cat}>
+                  {cat}
+                </option>
+              ))}
+            </select>
+          </div>
           <button
             type="submit"
             disabled={!newQuestion.trim()}
@@ -617,23 +731,25 @@ export default function MoanaPage() {
                 }`}
               >
                 {isEditing ? (
-                  <div className="flex flex-1 flex-col gap-2 sm:flex-row sm:items-center">
-                    <select
-                      value={editingCategory}
-                      onChange={(e) => setEditingCategory(e.target.value)}
-                      className="input w-full text-xs sm:w-44"
-                    >
-                      {QUESTION_CATEGORIES.map((cat) => (
-                        <option key={cat} value={cat}>
-                          {cat}
-                        </option>
-                      ))}
-                    </select>
+                  <div className="flex min-w-0 flex-1 flex-col gap-2 sm:flex-row sm:items-center">
+                    <div className="w-full shrink-0 sm:w-48">
+                      <select
+                        value={editingCategory}
+                        onChange={(e) => setEditingCategory(e.target.value)}
+                        className="w-full border border-[#DCD9D1] bg-[#F6F4EF] px-3 py-2 text-xs text-[#22221F] outline-none focus:border-[#22221F]"
+                      >
+                        {QUESTION_CATEGORIES.map((cat) => (
+                          <option key={cat} value={cat}>
+                            {cat}
+                          </option>
+                        ))}
+                      </select>
+                    </div>
                     <input
                       type="text"
                       value={editingText}
                       onChange={(e) => setEditingText(e.target.value)}
-                      className="input min-w-0 flex-1 text-sm"
+                      className="min-w-0 flex-1 border border-[#DCD9D1] bg-[#F6F4EF] px-3 py-2 text-sm text-[#22221F] outline-none focus:border-[#22221F]"
                       autoFocus
                     />
                   </div>
