@@ -41,7 +41,7 @@ export default function Sidebar({ open = false, onClose = () => {} }) {
           </button>
         </div>
 
-        <nav className="flex-1 space-y-1 overflow-y-auto [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
+        <nav className="flex min-h-0 flex-1 flex-col justify-between gap-0.5 overflow-y-auto py-1 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
           {moduleRegistry.map(({ key, label, icon: Icon, path, matchPaths, status }) => {
             const paths = matchPaths || [path];
             const isActive = paths.some((p) =>
