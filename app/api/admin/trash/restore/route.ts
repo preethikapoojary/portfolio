@@ -36,6 +36,37 @@ export async function POST(req: Request) {
 
     const now = new Date().toISOString();
 
+    if (module === "moana-question") {
+      const supabase = getServiceSupabase();
+      const { data: settingsRow } = await supabase
+        .from("site_settings")
+        .select("id, seo")
+        .limit(1)
+        .maybeSingle();
+      if (!settingsRow) return fail("Site settings not found", 404);
+      const seo = settingsRow.seo || {};
+      const list: any[] = Array.isArray(seo.moanaQuestionItems) ? [...seo.moanaQuestionItems] : [];
+      const idx = list.findIndex((item) => item?.id === id);
+      if (idx === -1) return fail("Question not found in trash", 404);
+
+      list[idx] = { ...list[idx], isArchived: false, archivedAt: null };
+      const activePlain = list
+        .filter((it) => !it.isArchived && it.active !== false && String(it.question || "").trim())
+        .map((it) => String(it.question).trim());
+
+      const { error } = await supabase
+        .from("site_settings")
+        .update({
+          seo: { ...seo, moanaQuestionItems: list, moanaQuestions: activePlain },
+          updated_at: now,
+        })
+        .eq("id", settingsRow.id);
+      if (error) return fail(error.message, 400);
+
+      await logAdminActivity(admin, "RESTORE", "MoanaQuestion", "Restored Moana question from trash", id);
+      return ok({ restored: true, id });
+    }
+
     if (ABOUT_JSON_MAP[module]) {
       const cfg = ABOUT_JSON_MAP[module];
       const { supabase, row } = await getSingletonRow("about");

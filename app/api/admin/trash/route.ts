@@ -13,9 +13,10 @@ export async function GET(req: Request) {
 
   try {
     const supabase = getServiceSupabase();
-    const [aboutRes, projects, experience, certificates, blog, testimonials, messages, notes] =
+    const [aboutRes, settingsRes, projects, experience, certificates, blog, testimonials, messages, notes] =
       await Promise.all([
         getSingletonRow("about"),
+        supabase.from("site_settings").select("id, seo").limit(1).maybeSingle(),
         supabase.from("projects").select("id, title, category, archived_at, updated_at").eq("is_archived", true),
         supabase.from("experience").select("id, entry_type, company, role, title, archived_at, updated_at").eq("is_archived", true),
         supabase.from("certificates").select("id, title, issuer, archived_at, updated_at").eq("is_archived", true),
@@ -78,6 +79,21 @@ export async function GET(req: Request) {
           archivedAt: x.archivedAt || x.updatedAt || null,
         });
       }
+    }
+
+    const moanaItems: any[] = Array.isArray(settingsRes?.data?.seo?.moanaQuestionItems)
+      ? settingsRes.data.seo.moanaQuestionItems
+      : [];
+    for (const q of moanaItems) {
+      if (!q?.isArchived) continue;
+      items.push({
+        id: q.id,
+        module: "moana-question",
+        moduleLabel: "Moana Question",
+        title: q.question || "Starter Question",
+        subtitle: q.category || "Custom",
+        archivedAt: q.archivedAt || null,
+      });
     }
 
     items.sort((a, b) => new Date(b.archivedAt || 0).getTime() - new Date(a.archivedAt || 0).getTime());

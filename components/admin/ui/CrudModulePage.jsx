@@ -5,6 +5,7 @@ import DataTable from './DataTable';
 import SearchBar from './SearchBar';
 import DynamicForm from './DynamicForm';
 import AdminDrawer from './AdminDrawer';
+import Modal from './Modal';
 import { getEditIdFromUrl, setEditIdInUrl } from '@/utils/adminEditUrl';
 import { useAdminToast } from '@/context/AdminToastContext';
 
@@ -33,6 +34,8 @@ export default function CrudModulePage({
   const [formValues, setFormValues] = useState(emptyValues);
   const [saving, setSaving] = useState(false);
   const [formError, setFormError] = useState('');
+  const [deleteTarget, setDeleteTarget] = useState(null);
+  const [deleting, setDeleting] = useState(false);
   const toast = useAdminToast();
 
   const load = async (page = 1) => {
@@ -106,14 +109,22 @@ export default function CrudModulePage({
     }
   };
 
-  const remove = async (row) => {
-    if (!window.confirm('Are you sure you want to move this item to Trash?')) return;
+  const remove = (row) => {
+    setDeleteTarget(row);
+  };
+
+  const confirmDelete = async () => {
+    if (!deleteTarget) return;
+    setDeleting(true);
     try {
-      await api.remove(row._id);
+      await api.remove(deleteTarget._id);
+      setDeleteTarget(null);
       await load(meta.page);
       toast.success('Moved to Trash');
     } catch (err) {
       toast.error(err?.response?.data?.message || 'Failed to move item to Trash.');
+    } finally {
+      setDeleting(false);
     }
   };
 
@@ -207,6 +218,45 @@ export default function CrudModulePage({
             </div>
           </form>
         </AdminDrawer>
+      )}
+      {deleteTarget && (
+        <Modal
+          title="Move to Trash?"
+          onClose={() => {
+            if (!deleting) setDeleteTarget(null);
+          }}
+        >
+          <div className="space-y-4">
+            <p className="text-sm text-[#22221F]">
+              Are you sure you want to move{' '}
+              <strong>
+                {deleteTarget.title || deleteTarget.name || deleteTarget.role || 'this item'}
+              </strong>{' '}
+              to Trash?
+            </p>
+            <p className="text-xs text-muted">
+              You can restore it anytime from <strong>Trash</strong>, or permanently delete it there by entering your admin password.
+            </p>
+            <div className="flex justify-end gap-3 border-t border-[#DCD9D1] pt-4">
+              <button
+                type="button"
+                disabled={deleting}
+                onClick={() => setDeleteTarget(null)}
+                className="btn-secondary"
+              >
+                Cancel
+              </button>
+              <button
+                type="button"
+                disabled={deleting}
+                onClick={confirmDelete}
+                className="bg-red-600 px-4 py-2 text-xs font-medium uppercase tracking-[0.1em] text-white transition-colors hover:bg-red-700 disabled:opacity-60"
+              >
+                {deleting ? 'Moving…' : 'Move to Trash'}
+              </button>
+            </div>
+          </div>
+        </Modal>
       )}
     </div>
   );

@@ -4,6 +4,7 @@ import { FiCheck, FiX, FiEdit2, FiTrash2, FiEye, FiEyeOff } from 'react-icons/fi
 import { MdDragIndicator } from 'react-icons/md';
 import { testimonialsApi } from '@/lib/adminApi/endpoints';
 import AdminDrawer from '@/components/admin/ui/AdminDrawer';
+import Modal from '@/components/admin/ui/Modal';
 import DynamicForm from '@/components/admin/ui/DynamicForm';
 import IconTooltip from '@/components/admin/ui/IconTooltip';
 import { getEditIdFromUrl, setEditIdInUrl } from '@/utils/adminEditUrl';
@@ -40,6 +41,8 @@ export default function TestimonialsPage() {
   const [loading, setLoading] = useState(true);
   const [editing, setEditing] = useState(null);
   const [saving, setSaving] = useState(false);
+  const [deleteTarget, setDeleteTarget] = useState(null);
+  const [deleting, setDeleting] = useState(false);
   const toast = useAdminToast();
   const {
     draggedId,
@@ -124,14 +127,23 @@ export default function TestimonialsPage() {
       toast.error(err?.response?.data?.message || 'Failed to update visibility.');
     }
   };
-  const remove = async (id) => {
-    if (!window.confirm('Are you sure you want to move this testimonial to Trash?')) return;
+  const remove = (id) => {
+    const target = items.find((t) => t._id === id) || { _id: id };
+    setDeleteTarget(target);
+  };
+
+  const confirmDelete = async () => {
+    if (!deleteTarget) return;
+    setDeleting(true);
     try {
-      await testimonialsApi.remove(id);
+      await testimonialsApi.remove(deleteTarget._id);
+      setDeleteTarget(null);
       toast.success('Moved to Trash');
       load();
     } catch (err) {
       toast.error(err?.response?.data?.message || 'Failed to move testimonial to Trash.');
+    } finally {
+      setDeleting(false);
     }
   };
 
@@ -406,6 +418,42 @@ export default function TestimonialsPage() {
             </div>
           </form>
         </AdminDrawer>
+      )}
+      {deleteTarget && (
+        <Modal
+          title="Move Testimonial to Trash?"
+          onClose={() => {
+            if (!deleting) setDeleteTarget(null);
+          }}
+        >
+          <div className="space-y-4">
+            <p className="text-sm text-[#22221F]">
+              Are you sure you want to move{' '}
+              <strong>{deleteTarget.name || 'this testimonial'}</strong> to Trash?
+            </p>
+            <p className="text-xs text-muted">
+              You can restore it anytime from <strong>Trash</strong>, or permanently delete it there by entering your admin password.
+            </p>
+            <div className="flex justify-end gap-3 border-t border-[#DCD9D1] pt-4">
+              <button
+                type="button"
+                disabled={deleting}
+                onClick={() => setDeleteTarget(null)}
+                className="btn-secondary"
+              >
+                Cancel
+              </button>
+              <button
+                type="button"
+                disabled={deleting}
+                onClick={confirmDelete}
+                className="bg-red-600 px-4 py-2 text-xs font-medium uppercase tracking-[0.1em] text-white transition-colors hover:bg-red-700 disabled:opacity-60"
+              >
+                {deleting ? 'Moving…' : 'Move to Trash'}
+              </button>
+            </div>
+          </div>
+        </Modal>
       )}
     </div>
   );

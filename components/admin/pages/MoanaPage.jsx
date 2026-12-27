@@ -19,6 +19,7 @@ import {
 } from 'react-icons/fi';
 import axiosClient from '@/lib/adminApi/axiosClient';
 import { settingsApi } from '@/lib/adminApi/endpoints';
+import Modal from '@/components/admin/ui/Modal';
 import { useAdminToast } from '@/context/AdminToastContext';
 
 const DEFAULT_MOANA_TAGLINE = 'Portfolio Copilot & Knowledge Navigator';
@@ -238,6 +239,8 @@ function normalizeQuestionItems(seo) {
       category: item?.category || 'Custom',
       question: String(item?.question || '').trim(),
       active: item?.active !== false,
+      isArchived: Boolean(item?.isArchived),
+      archivedAt: item?.archivedAt || null,
     }));
   }
   if (Array.isArray(seo?.moanaQuestions) && seo.moanaQuestions.length > 0) {
@@ -280,6 +283,8 @@ export default function MoanaPage() {
   const [editingId, setEditingId] = useState(null);
   const [editingText, setEditingText] = useState('');
   const [editingCategory, setEditingCategory] = useState('Custom');
+  const [deleteTarget, setDeleteTarget] = useState(null);
+  const [deleting, setDeleting] = useState(false);
   const toast = useAdminToast();
 
   const loadStatus = () =>
@@ -365,7 +370,7 @@ export default function MoanaPage() {
 
   const handleSaveItems = async (nextItems, msg) => {
     const activePlain = nextItems
-      .filter((it) => it.active && it.question.trim())
+      .filter((it) => !it.isArchived && it.active && it.question.trim())
       .map((it) => it.question.trim());
     setItems(nextItems);
     try {
@@ -405,9 +410,25 @@ export default function MoanaPage() {
     await handleSaveItems(next, 'Question visibility updated');
   };
 
-  const handleDeleteQuestion = async (id) => {
-    const next = items.filter((it) => it.id !== id);
-    await handleSaveItems(next, 'Question removed');
+  const handleDeleteQuestion = (id) => {
+    const target = items.find((it) => it.id === id);
+    if (target) setDeleteTarget(target);
+  };
+
+  const confirmDeleteQuestion = async () => {
+    if (!deleteTarget) return;
+    setDeleting(true);
+    try {
+      const next = items.map((it) =>
+        it.id === deleteTarget.id
+          ? { ...it, isArchived: true, archivedAt: new Date().toISOString() }
+          : it
+      );
+      await handleSaveItems(next, 'Question moved to Trash');
+      setDeleteTarget(null);
+    } finally {
+      setDeleting(false);
+    }
   };
 
   const handleStartEdit = (item) => {
@@ -464,17 +485,22 @@ export default function MoanaPage() {
     }
   };
 
-  const activeCount = useMemo(
-    () => items.filter((it) => it.active).length,
+  const visibleItems = useMemo(
+    () => items.filter((it) => !it.isArchived),
     [items]
+  );
+
+  const activeCount = useMemo(
+    () => visibleItems.filter((it) => it.active).length,
+    [visibleItems]
   );
 
   const filteredItems = useMemo(
     () =>
       categoryFilter === 'All'
-        ? items
-        : items.filter((it) => it.category === categoryFilter),
-    [items, categoryFilter]
+        ? visibleItems
+        : visibleItems.filter((it) => it.category === categoryFilter),
+    [visibleItems, categoryFilter]
   );
 
   const breakdownEntries = Object.entries(ragStatus.breakdown || {}).sort(
@@ -610,7 +636,7 @@ export default function MoanaPage() {
               <div className="border border-[#DCD9D1] bg-[#E9E5DC]/25 p-4">
                 <p className="text-xs text-[#89877F]">Active Prompts</p>
                 <p className="mt-1.5 font-display text-3xl font-semibold text-[#22221F]">
-                  {activeCount} / {items.length}
+                  {activeCount} / {visibleItems.length}
                 </p>
               </div>
             </div>
@@ -658,7 +684,7 @@ export default function MoanaPage() {
           <div>
             <h2 className="flex items-center gap-2 text-base font-semibold text-[#22221F]">
               <FiMessageSquare size={16} />
-              <span>Suggested Starter Questions ({items.length})</span>
+              <span>Suggested Starter Questions ({visibleItems.length})</span>
             </h2>
             <p className="mt-0.5 text-xs text-[#89877F]">
               Moana randomly picks 4 active questions for visitors and shuffles from this pool.
@@ -671,9 +697,9 @@ export default function MoanaPage() {
               onChange={(e) => setCategoryFilter(e.target.value)}
               className="w-full border border-[#DCD9D1] bg-[#F6F4EF] px-3 py-2 text-xs text-[#22221F] outline-none focus:border-[#22221F]"
             >
-              <option value="All">All Categories ({items.length})</option>
+              <option value="All">All Categories ({visibleItems.length})</option>
               {QUESTION_CATEGORIES.map((cat) => {
-                const count = items.filter((it) => it.category === cat).length;
+                const count = visibleItems.filter((it) => it.category === cat).length;
                 if (count === 0) return null;
                 return (
                   <option key={cat} value={cat}>
@@ -909,6 +935,42 @@ export default function MoanaPage() {
           </div>
         </section>
       </div>
+      {deleteTarget && (
+        <Modal
+          title="Move Question to Trash?"
+          onClose={() => {
+            if (!deleting) setDeleteTarget(null);
+          }}
+        >
+          <div className="space-y-4">
+            <p className="text-sm text-[#22221F]">
+              Are you sure you want to move{' '}
+              <strong>&ldquo;{deleteTarget.question}&rdquo;</strong> to Trash?
+            </p>
+            <p className="text-xs text-muted">
+              It will stop appearing in Moana&apos;s suggestions. You can restore it anytime from <strong>Trash</strong>, or permanently delete it there by entering your admin password.
+            </p>
+            <div className="flex justify-end gap-3 border-t border-[#DCD9D1] pt-4">
+              <button
+                type="button"
+                disabled={deleting}
+                onClick={() => setDeleteTarget(null)}
+                className="btn-secondary"
+              >
+                Cancel
+              </button>
+              <button
+                type="button"
+                disabled={deleting}
+                onClick={confirmDeleteQuestion}
+                className="bg-red-600 px-4 py-2 text-xs font-medium uppercase tracking-[0.1em] text-white transition-colors hover:bg-red-700 disabled:opacity-60"
+              >
+                {deleting ? 'Moving…' : 'Move to Trash'}
+              </button>
+            </div>
+          </div>
+        </Modal>
+      )}
     </div>
   );
 }
