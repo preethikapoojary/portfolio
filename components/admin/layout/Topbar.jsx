@@ -71,16 +71,15 @@ export default function Topbar({ onMenuClick = () => {} }) {
           className="inline-flex items-center gap-1.5 whitespace-nowrap border border-[#DCD9D1] px-2.5 py-1.5 text-xs font-medium text-[#22221F] transition-colors hover:border-[#22221F] hover:bg-[#E9E5DC]/40 disabled:opacity-60 sm:px-3"
         >
           <FiRefreshCw size={13} className={syncing ? 'animate-spin' : ''} />
-          <span className="hidden sm:inline">{syncing ? 'Syncing…' : 'Sync Moana'}</span>
+          <span>{syncing ? 'Syncing…' : 'Sync Moana'}</span>
         </button>
         <a
           href="/"
           target="_blank"
           rel="noopener noreferrer"
-          className="inline-flex items-center gap-1 whitespace-nowrap border border-[#DCD9D1] px-2.5 py-1.5 text-xs font-medium text-[#22221F] transition-colors hover:border-[#22221F] hover:bg-[#E9E5DC]/40 sm:gap-1.5 sm:px-3"
+          className="inline-flex items-center gap-1.5 whitespace-nowrap border border-[#DCD9D1] px-2.5 py-1.5 text-xs font-medium text-[#22221F] transition-colors hover:border-[#22221F] hover:bg-[#E9E5DC]/40 sm:px-3"
         >
-          <span className="hidden sm:inline">View Site</span>
-          <span className="sm:hidden">Site</span>
+          <span>View Site</span>
           <span aria-hidden="true">↗</span>
         </a>
       </div>
