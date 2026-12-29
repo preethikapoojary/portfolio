@@ -57,7 +57,7 @@ export async function POST(req: Request) {
 
     const supabase = getServiceSupabase();
 
-    // Verify strictly in admin_users + Supabase Auth app_metadata.is_admin
+    // Verify in admin_users (consistent with admin login)
     const { data: adminRow } = await supabase
       .from("admin_users")
       .select("id, email")
@@ -66,9 +66,8 @@ export async function POST(req: Request) {
 
     if (adminRow) {
       const { data: userRes } = await supabase.auth.admin.getUserById(adminRow.id);
-      const isAdminFlag = userRes?.user?.app_metadata?.is_admin === true;
 
-      if (userRes?.user && isAdminFlag) {
+      if (userRes?.user) {
         const appUrl = (
           process.env.NEXT_PUBLIC_APP_URL ||
           "https://preethika-poojary.vercel.app"

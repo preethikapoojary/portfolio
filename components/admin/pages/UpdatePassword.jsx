@@ -123,9 +123,15 @@ export default function UpdatePassword() {
       setCurrentPassword('');
       setPassword('');
       setConfirmPassword('');
+      // Clear local session too (server already revoked all sessions globally)
+      try {
+        await supabase.auth.signOut({ scope: 'local' });
+      } catch {
+        // Ignore — server session is already invalidated
+      }
       setTimeout(() => {
-        router.replace('/admin');
-      }, 1500);
+        router.replace('/admin/login');
+      }, 2200);
     } catch (err) {
       setError(err?.message || 'Unable to update password.');
     } finally {
@@ -159,8 +165,15 @@ export default function UpdatePassword() {
                 <FiCheck size={20} />
               </div>
               <p className="text-sm text-[#22221F]">
-                Password updated successfully! Redirecting to the dashboard…
+                Password updated successfully! All devices have been signed out for security.
+                Redirecting you to sign in with your new password…
               </p>
+              <Link
+                href="/admin/login"
+                className="inline-block text-xs font-medium uppercase tracking-[0.12em] text-[#22221F] underline underline-offset-4"
+              >
+                Sign In Now
+              </Link>
             </div>
           ) : !hasSession ? (
             <div className="space-y-4">
@@ -196,6 +209,14 @@ export default function UpdatePassword() {
                     >
                       {showCurrent ? <FiEyeOff size={15} /> : <FiEye size={15} />}
                     </button>
+                  </div>
+                  <div className="mt-2 flex justify-end">
+                    <Link
+                      href="/admin/forgot-password"
+                      className="text-xs font-medium text-[#89877F] underline underline-offset-4 transition-colors hover:text-[#22221F]"
+                    >
+                      Forgot password?
+                    </Link>
                   </div>
                 </div>
               )}

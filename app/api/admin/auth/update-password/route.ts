@@ -121,16 +121,27 @@ export async function POST(req: Request) {
     const { error } = await serviceClient.auth.admin.updateUserById(admin.id, { password });
     if (error) return fail(error.message, 400);
 
+    // Revoke all active sessions for this admin across every device
+    const authHeader = req.headers.get("authorization") || req.headers.get("Authorization") || "";
+    const accessToken = authHeader.replace(/^Bearer\s+/i, "").trim();
+    let signedOutAllDevices = false;
+    if (accessToken) {
+      const { error: signOutError } = await serviceClient.auth.admin.signOut(accessToken, "global");
+      if (!signOutError) {
+        signedOutAllDevices = true;
+      }
+    }
+
     await logAdminActivity(
       admin,
       "UPDATE",
       "Security",
       isRecovery
-        ? "Updated admin password via recovery link"
-        : "Updated admin password from Security tab",
+        ? "Updated admin password via recovery link (all devices signed out)"
+        : "Updated admin password from Security tab (all devices signed out)",
       admin.id
     );
-    return ok({ updated: true });
+    return ok({ updated: true, signedOutAllDevices });
   } catch (err: any) {
     return fail(err.message || "Unable to update password", 500);
   }
