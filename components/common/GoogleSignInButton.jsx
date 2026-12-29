@@ -27,6 +27,8 @@ function GoogleGlyph() {
 
 function InnerGoogleButton({ onAccessToken, onError, disabled = false, label = 'Sign in with Google' }) {
   const login = useGoogleLogin({
+    flow: 'implicit',
+    scope: 'openid email profile',
     onSuccess: (tokenResponse) => {
       if (tokenResponse?.access_token) {
         onAccessToken(tokenResponse.access_token);
