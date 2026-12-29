@@ -68,6 +68,18 @@ const DEFAULT_QUESTION_ITEMS = [
     question: 'How does Preethika use Next.js, Supabase, and Gemini AI in her projects?',
     active: true,
   },
+  {
+    id: 'q-masha-1',
+    category: 'Skills & Architecture',
+    question: 'What is Masha RAG?',
+    active: true,
+  },
+  {
+    id: 'q-masha-2',
+    category: 'Skills & Architecture',
+    question: 'Which Gemini and embedding models power Masha RAG?',
+    active: true,
+  },
   // Hackathons & Milestones
   {
     id: 'q-hack-1',

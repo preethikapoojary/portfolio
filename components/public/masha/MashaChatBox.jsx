@@ -32,6 +32,8 @@ const DEFAULT_MASHA_QUESTIONS = [
   'What did Prajwala Vasudev Gouda say about Preethika?',
   'Where does Preethika study and what is her CGPA?',
   'How can I contact Preethika?',
+  'What is Masha RAG?',
+  'Which Gemini and embedding models power Masha RAG?',
 ];
 
 const WELCOME_TEXT =
