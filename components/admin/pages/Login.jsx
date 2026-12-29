@@ -182,11 +182,14 @@ export default function Login() {
           />
 
           {turnstileSiteKey && (
-            <div className="mb-4">
+            <div className="mb-4 flex justify-center">
               <Turnstile
                 ref={turnstileRef}
                 siteKey={turnstileSiteKey}
-                options={{ appearance: 'interaction-only' }}
+                options={{
+                  appearance: 'always',
+                  theme: mode === 'dark' ? 'dark' : 'light',
+                }}
                 onSuccess={(token) => setTurnstileToken(token)}
                 onExpire={() => setTurnstileToken('')}
                 onError={() => setTurnstileToken('')}
