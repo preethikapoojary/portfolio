@@ -1098,18 +1098,26 @@ RESPONSE STYLE:
             body: JSON.stringify({
               systemInstruction: { parts: [{ text: systemInstruction }] },
               contents: geminiContents,
-              generationConfig: { temperature: 0.25, maxOutputTokens: 900 },
+              generationConfig: { temperature: 0.25, maxOutputTokens: 1400 },
             }),
             signal: AbortSignal.timeout(15000),
           }
         );
         if (res.ok) {
           const json = await res.json();
-          const text = json?.candidates?.[0]?.content?.parts?.[0]?.text?.trim();
-          if (text) {
+          const candidate = json?.candidates?.[0];
+          const text = candidate?.content?.parts
+            ?.map((p: any) => (typeof p?.text === "string" ? p.text : ""))
+            .join("")
+            .trim();
+          const finishReason = candidate?.finishReason;
+          // Reject broken/stub outputs (e.g. "Based") and try the next model
+          if (text && text.length >= 20 && finishReason !== "RECITATION") {
             setCachedAnswer(cacheKey, text, sources);
             return { answer: text, sources };
           }
+          lastGeminiError = `${model}: short/incomplete output (${text?.length || 0} chars, reason=${finishReason || "unknown"})`;
+          console.warn("Masha Gemini incomplete output:", lastGeminiError);
         } else {
           const errText = await res.text().catch(() => "");
           lastGeminiError = `${model} (${res.status}): ${errText.slice(0, 200)}`;

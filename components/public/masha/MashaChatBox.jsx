@@ -12,35 +12,66 @@ import {
 } from 'react-icons/fi';
 import { useSettings } from '@/context/SettingsContext';
 
-const DEFAULT_MASHA_QUESTIONS = [
-  'What projects has Preethika built?',
-  'Give me a summary of the YojanaSethu project and its tech stack.',
-  'Give me a summary of the Blood Bank Management System (DBMS) project.',
-  'Tell me about the Fake News Detection using Machine Learning project.',
-  'How does Preethika’s AI-Driven Phishing Email Detection project work?',
-  'Tell me about the Event Management System desktop application.',
-  'Summarize Preethika’s AI Insights into Asia’s Development Landscape study.',
-  'What are Preethika’s core AI/ML and full-stack skills?',
-  'Tell me about Preethika’s experience at Smart India Hackathon (SIH) 2026.',
-  'What was Preethika’s role as Team Leader at Nexathon 2026?',
-  'Tell me about the 1st place win at The Startup Chase 2.0.',
-  'What did Preethika work on during her AI & Machine Learning internship?',
-  'How many technical blog posts has Preethika written?',
-  'Give me a summary of Preethika’s blog "My Journey into Machine Learning".',
-  'How many verified certificates does Preethika have?',
-  'What did Pranav R say about Preethika?',
-  'What did Prajwala Vasudev Gouda say about Preethika?',
-  'Where does Preethika study and what is her CGPA?',
-  'How can I contact Preethika?',
-  'What is Masha RAG?',
-  'Which Gemini and embedding models power Masha RAG?',
-];
+const QA_CACHE_KEY = 'masha_qa_cache_v1';
+const QA_CACHE_TTL_MS = 24 * 60 * 60 * 1000; // 24 hours
+const QA_CACHE_MAX_ENTRIES = 50;
 
 const WELCOME_TEXT =
   "Hi! I'm **Masha**, Preethika Poojary's portfolio AI assistant. Ask me anything about her projects, internships, hackathons, skills, certificates, or blog posts.";
 
+function normalizeCacheKey(q) {
+  return String(q || '')
+    .toLowerCase()
+    .replace(/[^\w\s]/g, '')
+    .replace(/\s+/g, ' ')
+    .trim();
+}
+
+function readCachedAnswer(question) {
+  try {
+    const key = normalizeCacheKey(question);
+    if (!key) return null;
+    const raw = localStorage.getItem(QA_CACHE_KEY);
+    if (!raw) return null;
+    const store = JSON.parse(raw);
+    const entry = store?.[key];
+    if (!entry || !entry.answer || entry.answer.length < 20) return null;
+    if (Date.now() - Number(entry.savedAt || 0) > QA_CACHE_TTL_MS) return null;
+    return {
+      answer: entry.answer,
+      sources: Array.isArray(entry.sources) ? entry.sources.slice(0, 2) : [],
+    };
+  } catch {
+    return null;
+  }
+}
+
+function writeCachedAnswer(question, answer, sources) {
+  try {
+    const key = normalizeCacheKey(question);
+    if (!key || !answer || answer.length < 20) return;
+    const raw = localStorage.getItem(QA_CACHE_KEY);
+    const store = raw ? JSON.parse(raw) : {};
+    store[key] = {
+      answer,
+      sources: Array.isArray(sources) ? sources.slice(0, 2) : [],
+      savedAt: Date.now(),
+    };
+    const keys = Object.keys(store);
+    if (keys.length > QA_CACHE_MAX_ENTRIES) {
+      keys
+        .sort((a, b) => Number(store[a]?.savedAt || 0) - Number(store[b]?.savedAt || 0))
+        .slice(0, keys.length - QA_CACHE_MAX_ENTRIES)
+        .forEach((k) => delete store[k]);
+    }
+    localStorage.setItem(QA_CACHE_KEY, JSON.stringify(store));
+  } catch {
+    // ignore storage quota errors
+  }
+}
+
 function pickQuestions(pool, exclude = []) {
-  const list = Array.isArray(pool) && pool.length > 0 ? pool : DEFAULT_MASHA_QUESTIONS;
+  const list = Array.isArray(pool) ? pool : [];
   if (list.length <= 4) return list;
   const excludeSet = new Set(exclude);
   const fresh = list.filter((q) => !excludeSet.has(q));
@@ -60,7 +91,7 @@ export default function MashaChatBox({ isFullScreen = false }) {
     if (Array.isArray(custom) && custom.length > 0) {
       return custom.map((q) => String(q).trim()).filter(Boolean);
     }
-    return DEFAULT_MASHA_QUESTIONS;
+    return [];
   }, [settings]);
 
   const [messages, setMessages] = useState([
@@ -78,20 +109,23 @@ export default function MashaChatBox({ isFullScreen = false }) {
   const [cooldown, setCooldown] = useState(false);
   const [expandedSources, setExpandedSources] = useState({});
   const messagesAreaRef = useRef(null);
+  const messageRefs = useRef({});
   const inputRef = useRef(null);
+
+  const scrollToMessageStart = (msgId) => {
+    const container = messagesAreaRef.current;
+    const el = messageRefs.current[msgId];
+    if (!container || !el) return;
+    const offset =
+      el.getBoundingClientRect().top -
+      container.getBoundingClientRect().top +
+      container.scrollTop;
+    container.scrollTo({ top: Math.max(0, offset - 12), behavior: 'smooth' });
+  };
 
   useEffect(() => {
     setStarterQuestions(pickQuestions(questionPool));
   }, [questionPool]);
-
-  useEffect(() => {
-    if (messagesAreaRef.current) {
-      messagesAreaRef.current.scrollTo({
-        top: messagesAreaRef.current.scrollHeight,
-        behavior: 'smooth',
-      });
-    }
-  }, [messages, loading]);
 
   useEffect(() => {
     inputRef.current?.focus({ preventScroll: true });
@@ -121,6 +155,24 @@ export default function MashaChatBox({ isFullScreen = false }) {
       { id: userMsgId, role: 'user', content: text },
       { id: assistantId, role: 'assistant', content: '', sources: [] },
     ]);
+
+    requestAnimationFrame(() => scrollToMessageStart(assistantId));
+
+    // Serve repeated questions straight from this device's browser cache
+    const cached = readCachedAnswer(text);
+    if (cached) {
+      setMessages((prev) =>
+        prev.map((m) =>
+          m.id === assistantId
+            ? { ...m, content: cached.answer, sources: cached.sources }
+            : m
+        )
+      );
+      requestAnimationFrame(() => scrollToMessageStart(assistantId));
+      inputRef.current?.focus({ preventScroll: true });
+      return;
+    }
+
     setLoading(true);
 
     const historyPayload = [
@@ -144,11 +196,16 @@ export default function MashaChatBox({ isFullScreen = false }) {
       const answer = json.data?.answer || 'No answer found.';
       const sources = Array.isArray(json.data?.sources) ? json.data.sources.slice(0, 2) : [];
 
+      if (answer.length >= 20) {
+        writeCachedAnswer(text, answer, sources);
+      }
+
       setMessages((prev) =>
         prev.map((m) =>
           m.id === assistantId ? { ...m, content: answer, sources } : m
         )
       );
+      requestAnimationFrame(() => scrollToMessageStart(assistantId));
     } catch (err) {
       setMessages((prev) =>
         prev.map((m) =>
@@ -217,7 +274,14 @@ export default function MashaChatBox({ isFullScreen = false }) {
     <div className={`masha-container ${isFullScreen ? 'is-fullscreen' : ''}`}>
       <div ref={messagesAreaRef} className="masha-messages-area">
         {messages.map((m) => (
-          <div key={m.id} className={`masha-message-row ${m.role}`}>
+          <div
+            key={m.id}
+            ref={(el) => {
+              if (el) messageRefs.current[m.id] = el;
+              else delete messageRefs.current[m.id];
+            }}
+            className={`masha-message-row ${m.role}`}
+          >
             <div className={`masha-bubble ${m.role}`}>
               {m.role === 'assistant' && (
                 <div className="masha-avatar-tag">
