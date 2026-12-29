@@ -307,20 +307,35 @@ export default function TestimonialsPage() {
       </div>
 
       <div>
-        <label
-          htmlFor="t-email"
-          className="mb-1.5 block text-xs font-medium uppercase tracking-[0.12em] text-[#89877F]"
-        >
-          Email *
-        </label>
+        <div className="mb-1.5 flex items-center justify-between gap-2">
+          <label
+            htmlFor="t-email"
+            className="block text-xs font-medium uppercase tracking-[0.12em] text-[#89877F]"
+          >
+            Email *
+          </label>
+          {googleUser?.email && (
+            <span className="inline-flex items-center gap-1 text-[11px] font-medium text-emerald-700">
+              <FiCheckCircle size={12} /> Verified by Google
+            </span>
+          )}
+        </div>
         <input
           id="t-email"
           type="email"
           required
-          value={form.email}
-          onChange={(e) => setForm({ ...form, email: e.target.value })}
+          readOnly={Boolean(googleUser?.email)}
+          value={googleUser?.email || form.email}
+          onChange={(e) => {
+            if (googleUser?.email) return;
+            setForm({ ...form, email: e.target.value });
+          }}
           placeholder="you@example.com"
-          className="w-full border border-[#DCD9D1] bg-[#F6F4EF] px-3.5 py-2.5 text-sm text-[#22221F] outline-none transition-colors focus:border-[#22221F]"
+          className={`w-full border border-[#DCD9D1] px-3.5 py-2.5 text-sm outline-none transition-colors ${
+            googleUser?.email
+              ? 'cursor-not-allowed bg-[#E9E5DC]/45 text-[#89877F]'
+              : 'bg-[#F6F4EF] text-[#22221F] focus:border-[#22221F]'
+          }`}
         />
       </div>
 
