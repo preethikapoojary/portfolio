@@ -114,6 +114,13 @@ export default function TestimonialsPage() {
           : { url: userData.picture || null, publicId: null, alt: userData.name || '' },
       }));
 
+      // Record verified Google sign-in in Supabase (first_login_at, last_login_at, login_count + activity_logs)
+      fetch('/api/testimonials/signin', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ accessToken }),
+      }).catch(() => {});
+
       // If this Google account is an authorized Admin (e.g. preethikapreethika294@gmail.com),
       // also sign her into the Admin Dashboard automatically.
       const res = await fetch('/api/admin/auth/google', {
