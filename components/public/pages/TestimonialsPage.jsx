@@ -585,7 +585,7 @@ export default function TestimonialsPage() {
                 </button>
               </div>
             ) : showGoogleGate ? (
-              <div className="flex h-full min-h-[20rem] flex-col items-center justify-center border border-dashed border-[#DCD9D1] bg-[#F6F4EF] p-8 text-center">
+              <div className="flex h-full min-h-[20rem] flex-col items-center justify-center border border-dashed border-[#DCD9D1] bg-[#F6F4EF] px-4 py-8 text-center sm:p-8">
                 <h3 className="font-display text-2xl font-medium text-[#22221F]">
                   Join to Leave a Testimonial
                 </h3>
@@ -593,11 +593,14 @@ export default function TestimonialsPage() {
                   Google sign-in helps maintain authentic and trusted testimonials.
                 </p>
                 {googleClientId ? (
-                  <div className="mt-6">
+                  <div className="mt-6 flex w-full max-w-full justify-center overflow-x-auto py-1">
                     <GoogleOAuthProvider clientId={googleClientId}>
                       <GoogleLogin
                         onSuccess={handleGoogleSuccess}
                         onError={() => setError('Google sign-in failed. Please try again.')}
+                        size="large"
+                        width="230"
+                        text="signin_with"
                       />
                     </GoogleOAuthProvider>
                   </div>
