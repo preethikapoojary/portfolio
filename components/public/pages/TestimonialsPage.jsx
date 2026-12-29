@@ -1,9 +1,10 @@
 'use client';
 
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import Link from 'next/link';
-import { GoogleLogin, GoogleOAuthProvider } from '@react-oauth/google';
+import { googleLogout } from '@react-oauth/google';
 import { Turnstile } from '@marsidev/react-turnstile';
+import GoogleSignInButton from '@/components/common/GoogleSignInButton';
 import {
   FiCheck,
   FiCheckCircle,
@@ -30,14 +31,7 @@ import { supabase } from '@/lib/supabase';
 const googleClientId = process.env.NEXT_PUBLIC_GOOGLE_CLIENT_ID;
 const turnstileSiteKey = process.env.NEXT_PUBLIC_TURNSTILE_SITE_KEY;
 
-function decodeJwtPayload(token) {
-  try {
-    const base64 = token.split('.')[1].replace(/-/g, '+').replace(/_/g, '/');
-    return JSON.parse(atob(base64));
-  } catch {
-    return null;
-  }
-}
+const GOOGLE_USER_STORAGE_KEY = 'testimonial_google_user';
 
 export default function TestimonialsPage() {
   const { settings } = useSettings();
@@ -64,27 +58,69 @@ export default function TestimonialsPage() {
   const [submitted, setSubmitted] = useState(false);
   const [error, setError] = useState('');
 
-  const handleGoogleSuccess = async (credentialResponse) => {
-    const payload = decodeJwtPayload(credentialResponse?.credential);
-    if (!payload) return;
-    setGoogleUser(payload);
-    setForm((prev) => ({
-      ...prev,
-      name: prev.name || payload.name || '',
-      email: prev.email || payload.email || '',
-      avatar: prev.avatar?.url
-        ? prev.avatar
-        : { url: payload.picture || null, publicId: null, alt: payload.name || '' },
-    }));
-
-    // If this Google account is an authorized Admin (e.g. preethikapreethika294@gmail.com),
-    // also sign her into the Admin Dashboard automatically.
+  useEffect(() => {
     try {
+      const raw = localStorage.getItem(GOOGLE_USER_STORAGE_KEY);
+      if (!raw) return;
+      const saved = JSON.parse(raw);
+      if (saved?.email) {
+        setGoogleUser(saved);
+        setForm((prev) => ({
+          ...prev,
+          name: prev.name || saved.name || '',
+          email: saved.email,
+          avatar: prev.avatar?.url
+            ? prev.avatar
+            : { url: saved.picture || null, publicId: null, alt: saved.name || '' },
+        }));
+      }
+    } catch {
+      // ignore invalid storage
+    }
+  }, []);
+
+  const handleGoogleAccessToken = async (accessToken) => {
+    setError('');
+    try {
+      const userRes = await fetch('https://www.googleapis.com/oauth2/v3/userinfo', {
+        headers: { Authorization: `Bearer ${accessToken}` },
+      });
+      if (!userRes.ok) {
+        setError('Google sign-in failed. Please try again.');
+        return;
+      }
+      const payload = await userRes.json();
+      if (!payload?.email) {
+        setError('Unable to read email from Google account.');
+        return;
+      }
+      const userData = {
+        name: payload.name || '',
+        email: payload.email || '',
+        picture: payload.picture || null,
+      };
+      setGoogleUser(userData);
+      try {
+        localStorage.setItem(GOOGLE_USER_STORAGE_KEY, JSON.stringify(userData));
+      } catch {
+        // ignore storage errors
+      }
+      setForm((prev) => ({
+        ...prev,
+        name: userData.name || prev.name || '',
+        email: userData.email,
+        avatar: prev.avatar?.url
+          ? prev.avatar
+          : { url: userData.picture || null, publicId: null, alt: userData.name || '' },
+      }));
+
+      // If this Google account is an authorized Admin (e.g. preethikapreethika294@gmail.com),
+      // also sign her into the Admin Dashboard automatically.
       const res = await fetch('/api/admin/auth/google', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
-          credential: credentialResponse?.credential,
+          accessToken,
           silentCheck: true,
         }),
       });
@@ -96,8 +132,23 @@ export default function TestimonialsPage() {
         });
       }
     } catch {
-      // Non-admin or network failure shouldn't interrupt testimonial submission
+      setError('Google sign-in failed. Please try again.');
     }
+  };
+
+  const handleGoogleSignOut = () => {
+    try {
+      googleLogout();
+    } catch {
+      // ignore
+    }
+    try {
+      localStorage.removeItem(GOOGLE_USER_STORAGE_KEY);
+    } catch {
+      // ignore
+    }
+    setGoogleUser(null);
+    setForm((prev) => ({ ...prev, name: '', email: '' }));
   };
 
   const uploadCroppedAvatar = async (file, crop) => {
@@ -205,10 +256,10 @@ export default function TestimonialsPage() {
           </span>
           <button
             type="button"
-            onClick={() => setGoogleUser(null)}
+            onClick={handleGoogleSignOut}
             className="underline underline-offset-2 hover:opacity-80"
           >
-            Switch account
+            Sign out
           </button>
         </div>
       )}
@@ -608,16 +659,12 @@ export default function TestimonialsPage() {
                   Google sign-in helps maintain authentic and trusted testimonials.
                 </p>
                 {googleClientId ? (
-                  <div className="mt-6 flex w-full max-w-full justify-center overflow-x-auto py-1">
-                    <GoogleOAuthProvider clientId={googleClientId}>
-                      <GoogleLogin
-                        onSuccess={handleGoogleSuccess}
-                        onError={() => setError('Google sign-in failed. Please try again.')}
-                        size="large"
-                        width="230"
-                        text="signin_with"
-                      />
-                    </GoogleOAuthProvider>
+                  <div className="mt-6 flex w-full justify-center">
+                    <GoogleSignInButton
+                      clientId={googleClientId}
+                      onAccessToken={handleGoogleAccessToken}
+                      onError={() => setError('Google sign-in failed. Please try again.')}
+                    />
                   </div>
                 ) : (
                   <p className="mt-6 border border-[#DCD9D1] bg-[#E9E5DC]/40 px-4 py-2 text-xs text-[#89877F]">

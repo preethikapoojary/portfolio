@@ -3,9 +3,9 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
-import { GoogleLogin, GoogleOAuthProvider } from '@react-oauth/google';
 import { Turnstile } from '@marsidev/react-turnstile';
 import { FiArrowLeft, FiLock, FiMoon, FiSun } from 'react-icons/fi';
+import GoogleSignInButton from '@/components/common/GoogleSignInButton';
 import { useAuth } from '@/context/AdminAuthContext';
 import { useTheme } from '@/context/ThemeContext';
 import { supabase } from '@/lib/supabase';
@@ -229,42 +229,39 @@ export default function Login() {
                 <span className="h-px flex-1 bg-[#DCD9D1]" />
               </div>
               <div className="flex justify-center">
-                <GoogleOAuthProvider clientId={googleClientId}>
-                  <GoogleLogin
-                    onSuccess={async (credentialResponse) => {
-                      setError('');
-                      setLoading(true);
-                      try {
-                        const res = await fetch('/api/admin/auth/google', {
-                          method: 'POST',
-                          headers: { 'Content-Type': 'application/json' },
-                          body: JSON.stringify({
-                            credential: credentialResponse?.credential,
-                            turnstileToken,
-                          }),
-                        });
-                        const json = await res.json();
-                        if (!res.ok || !json?.success || !json?.data?.session) {
-                          setError(json?.message || 'Google Sign-In failed');
-                          return;
-                        }
-                        await supabase.auth.setSession({
-                          access_token: json.data.session.access_token,
-                          refresh_token: json.data.session.refresh_token,
-                        });
-                        router.replace('/admin');
-                      } catch {
-                        setError('Google Sign-In failed. Please try again.');
-                      } finally {
-                        setLoading(false);
+                <GoogleSignInButton
+                  clientId={googleClientId}
+                  disabled={loading}
+                  onAccessToken={async (accessToken) => {
+                    setError('');
+                    setLoading(true);
+                    try {
+                      const res = await fetch('/api/admin/auth/google', {
+                        method: 'POST',
+                        headers: { 'Content-Type': 'application/json' },
+                        body: JSON.stringify({
+                          accessToken,
+                          turnstileToken,
+                        }),
+                      });
+                      const json = await res.json();
+                      if (!res.ok || !json?.success || !json?.data?.session) {
+                        setError(json?.message || 'Google Sign-In failed');
+                        return;
                       }
-                    }}
-                    onError={() => setError('Google Sign-In failed. Please try again.')}
-                    theme={mode === 'dark' ? 'filled_black' : 'outline'}
-                    size="large"
-                    text="signin_with"
-                  />
-                </GoogleOAuthProvider>
+                      await supabase.auth.setSession({
+                        access_token: json.data.session.access_token,
+                        refresh_token: json.data.session.refresh_token,
+                      });
+                      router.replace('/admin');
+                    } catch {
+                      setError('Google Sign-In failed. Please try again.');
+                    } finally {
+                      setLoading(false);
+                    }
+                  }}
+                  onError={() => setError('Google Sign-In failed. Please try again.')}
+                />
               </div>
             </div>
           )}

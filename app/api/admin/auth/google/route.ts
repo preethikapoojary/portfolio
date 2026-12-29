@@ -23,10 +23,11 @@ export async function POST(req: Request) {
 
     const body = await req.json();
     const credential = String(body?.credential || "").trim();
+    const accessToken = String(body?.accessToken || "").trim();
     const silentCheck = Boolean(body?.silentCheck);
     const turnstileToken = body?.turnstileToken;
 
-    if (!credential) {
+    if (!credential && !accessToken) {
       return fail("Google credential is required", 400);
     }
 
@@ -37,23 +38,42 @@ export async function POST(req: Request) {
       }
     }
 
-    // Verify Google ID token directly with Google's tokeninfo endpoint
-    const googleRes = await fetch(
-      `https://oauth2.googleapis.com/tokeninfo?id_token=${encodeURIComponent(credential)}`,
-      { cache: "no-store" }
-    );
-    if (!googleRes.ok) {
-      return fail("Invalid or expired Google Sign-In token", 401);
-    }
-    const gPayload = await googleRes.json();
+    let email = "";
+    let emailVerified = false;
 
-    const expectedClientId = process.env.NEXT_PUBLIC_GOOGLE_CLIENT_ID;
-    if (expectedClientId && gPayload?.aud !== expectedClientId) {
-      return fail("Google Sign-In client mismatch", 401);
+    if (credential) {
+      // Verify Google ID token directly with Google's tokeninfo endpoint
+      const googleRes = await fetch(
+        `https://oauth2.googleapis.com/tokeninfo?id_token=${encodeURIComponent(credential)}`,
+        { cache: "no-store" }
+      );
+      if (!googleRes.ok) {
+        return fail("Invalid or expired Google Sign-In token", 401);
+      }
+      const gPayload = await googleRes.json();
+
+      const expectedClientId = process.env.NEXT_PUBLIC_GOOGLE_CLIENT_ID;
+      if (expectedClientId && gPayload?.aud !== expectedClientId) {
+        return fail("Google Sign-In client mismatch", 401);
+      }
+      emailVerified =
+        gPayload?.email_verified === true || gPayload?.email_verified === "true";
+      email = String(gPayload?.email || "").trim().toLowerCase();
+    } else {
+      // Verify Google OAuth access token via Google's userinfo endpoint
+      const userRes = await fetch("https://www.googleapis.com/oauth2/v3/userinfo", {
+        headers: { Authorization: `Bearer ${accessToken}` },
+        cache: "no-store",
+      });
+      if (!userRes.ok) {
+        return fail("Invalid or expired Google Sign-In session", 401);
+      }
+      const uPayload = await userRes.json();
+      emailVerified =
+        uPayload?.email_verified === true || uPayload?.email_verified === "true";
+      email = String(uPayload?.email || "").trim().toLowerCase();
     }
-    const emailVerified =
-      gPayload?.email_verified === true || gPayload?.email_verified === "true";
-    const email = String(gPayload?.email || "").trim().toLowerCase();
+
     if (!email || !emailVerified) {
       return fail("Verified Google email is required", 401);
     }
