@@ -10,7 +10,7 @@ export async function GET() {
       const created = await supabase.from("site_settings").insert({}).select().single();
       data = created.data;
     }
-    return publicOk(rowToCamel(data));
+    return publicOk(rowToCamel(data), 15, 60);
   } catch (err: any) {
     return fail(err.message || "Failed to fetch settings", 500);
   }

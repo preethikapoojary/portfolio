@@ -87,9 +87,16 @@ export default function MashaChatBox({ isFullScreen = false }) {
     "Conversation cleared. Feel free to ask about Preethika's projects, experience, or tech stack!";
 
   const questionPool = useMemo(() => {
-    const custom = settings?.seo?.mashaQuestions;
-    if (Array.isArray(custom) && custom.length > 0) {
-      return custom.map((q) => String(q).trim()).filter(Boolean);
+    const seo = settings?.seo || {};
+    if (Array.isArray(seo.mashaQuestionItems) && seo.mashaQuestionItems.length > 0) {
+      const active = seo.mashaQuestionItems
+        .filter((item) => item && item.active !== false && !item.trashed && !item.isArchived)
+        .map((item) => String(item?.question || '').trim())
+        .filter(Boolean);
+      if (active.length > 0) return active;
+    }
+    if (Array.isArray(seo.mashaQuestions) && seo.mashaQuestions.length > 0) {
+      return seo.mashaQuestions.map((q) => String(q).trim()).filter(Boolean);
     }
     return [];
   }, [settings]);
