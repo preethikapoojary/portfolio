@@ -38,7 +38,6 @@ const editFields = [
 
 export default function TestimonialsPage() {
   const [items, setItems] = useState([]);
-  const [signins, setSignins] = useState([]);
   const [filter, setFilter] = useState('all');
   const [loading, setLoading] = useState(true);
   const [editing, setEditing] = useState(null);
@@ -75,14 +74,6 @@ export default function TestimonialsPage() {
 
   const load = () => {
     setLoading(true);
-    if (filter === 'signins') {
-      axiosClient
-        .get('/admin/testimonials/signins')
-        .then((res) => setSignins(res.data?.data || []))
-        .catch(() => setSignins([]))
-        .finally(() => setLoading(false));
-      return;
-    }
     const params = filter === 'all' ? {} : { status: filter };
     testimonialsApi
       .list(params)
@@ -190,7 +181,6 @@ export default function TestimonialsPage() {
             { key: 'approved', label: 'Approved' },
             { key: 'pending', label: 'Pending' },
             { key: 'rejected', label: 'Rejected' },
-            { key: 'signins', label: 'Logged In Users' },
           ].map((tab) => (
             <button
               key={tab.key}
@@ -207,97 +197,6 @@ export default function TestimonialsPage() {
         </div>
       </div>
 
-      {filter === 'signins' ? (
-        <div className="border border-[#DCD9D1] bg-[#F6F4EF]">
-          {loading ? (
-            <p className="p-6 text-sm text-muted">Loading signed-in users…</p>
-          ) : signins.length === 0 ? (
-            <p className="p-6 text-sm text-muted">
-              No Google sign-ins recorded yet.
-            </p>
-          ) : (
-            <>
-              <div className="divide-y divide-[#DCD9D1] md:hidden">
-                {signins.map((u) => (
-                  <div key={u.id} className="space-y-2 p-4">
-                    <div className="flex items-center gap-3">
-                      {u.avatar_url ? (
-                        <img
-                          src={u.avatar_url}
-                          alt={u.name || u.email}
-                          className="h-9 w-9 rounded-full object-cover"
-                        />
-                      ) : (
-                        <div className="flex h-9 w-9 items-center justify-center rounded-full bg-[#E9E5DC] text-xs font-medium text-[#22221F]">
-                          {(u.name || u.email || '?').charAt(0).toUpperCase()}
-                        </div>
-                      )}
-                      <div className="min-w-0 flex-1">
-                        <p className="truncate text-sm font-medium text-ink">
-                          {u.name || '—'}
-                        </p>
-                        <p className="truncate text-xs text-muted">{u.email}</p>
-                      </div>
-                      <span className="border border-[#DCD9D1] px-2 py-0.5 text-[10px] font-medium text-muted">
-                        {u.login_count || 1}x
-                      </span>
-                    </div>
-                    <div className="flex flex-wrap gap-x-4 gap-y-1 text-[11px] text-muted">
-                      <span>First: {u.first_login_at ? new Date(u.first_login_at).toLocaleString() : '—'}</span>
-                      <span>Latest: {u.last_login_at ? new Date(u.last_login_at).toLocaleString() : '—'}</span>
-                    </div>
-                  </div>
-                ))}
-              </div>
-              <div className="hidden overflow-x-auto md:block">
-                <table className="w-full text-left text-sm">
-                  <thead className="border-b border-[#DCD9D1] bg-[#E9E5DC]/40 text-xs uppercase tracking-[0.08em] text-muted">
-                    <tr>
-                      <th className="px-4 py-3 font-medium">User</th>
-                      <th className="px-4 py-3 font-medium">Email</th>
-                      <th className="px-4 py-3 font-medium">First Login</th>
-                      <th className="px-4 py-3 font-medium">Latest Login</th>
-                      <th className="px-4 py-3 text-right font-medium">Logins</th>
-                    </tr>
-                  </thead>
-                  <tbody className="divide-y divide-[#DCD9D1]">
-                    {signins.map((u) => (
-                      <tr key={u.id}>
-                        <td className="px-4 py-3">
-                          <div className="flex items-center gap-3">
-                            {u.avatar_url ? (
-                              <img
-                                src={u.avatar_url}
-                                alt={u.name || u.email}
-                                className="h-8 w-8 rounded-full object-cover"
-                              />
-                            ) : (
-                              <div className="flex h-8 w-8 items-center justify-center rounded-full bg-[#E9E5DC] text-xs font-medium text-[#22221F]">
-                                {(u.name || u.email || '?').charAt(0).toUpperCase()}
-                              </div>
-                            )}
-                            <span className="font-medium text-ink">{u.name || '—'}</span>
-                          </div>
-                        </td>
-                        <td className="px-4 py-3 text-muted">{u.email}</td>
-                        <td className="px-4 py-3 text-xs text-muted">
-                          {u.first_login_at ? new Date(u.first_login_at).toLocaleString() : '—'}
-                        </td>
-                        <td className="px-4 py-3 text-xs text-muted">
-                          {u.last_login_at ? new Date(u.last_login_at).toLocaleString() : '—'}
-                        </td>
-                        <td className="px-4 py-3 text-right font-mono text-xs text-ink">
-                          {u.login_count || 1}
-                        </td>
-                      </tr>
-                    ))}
-                  </tbody>
-                </table>
-              </div>
-            </>
-          )}
-        </div>
-      ) : (
       <div className="border border-[#DCD9D1] bg-[#F6F4EF]">
         {loading ? (
           <p className="p-6 text-sm text-muted">Loading testimonials…</p>
@@ -502,7 +401,6 @@ export default function TestimonialsPage() {
           </>
         )}
       </div>
-      )}
 
       {editing && (
         <AdminDrawer isOpen={!!editing} title="Edit Testimonial" onClose={closeEdit} maxWidth="640px">
