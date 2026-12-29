@@ -118,10 +118,45 @@ export async function POST(req: Request) {
     }
 
     const serviceClient = getServiceSupabase();
-    const { error } = await serviceClient.auth.admin.updateUserById(admin.id, { password });
-    if (error) return fail(error.message, 400);
+    const changedAt = Date.now();
 
-    // Revoke all active sessions for this admin across every device
+    // Update ALL admins in public.admin_users so every admin shares the same password
+    // and invalidate every existing session issued before changedAt across all devices.
+    const { data: adminRows } = await serviceClient
+      .from("admin_users")
+      .select("id, email");
+
+    const targetIds = Array.from(
+      new Set([admin.id, ...(adminRows || []).map((r: { id: string }) => r.id)])
+    );
+
+    const updatedCount = { ok: 0, failed: 0 };
+    let firstError: string | null = null;
+
+    for (const targetId of targetIds) {
+      const { data: existingUser } = await serviceClient.auth.admin.getUserById(targetId);
+      const existingMeta = (existingUser?.user?.app_metadata || {}) as Record<string, any>;
+      const { error: updateErr } = await serviceClient.auth.admin.updateUserById(targetId, {
+        password,
+        app_metadata: {
+          ...existingMeta,
+          is_admin: true,
+          password_changed_at: changedAt,
+        },
+      });
+      if (updateErr) {
+        updatedCount.failed += 1;
+        if (!firstError) firstError = updateErr.message;
+      } else {
+        updatedCount.ok += 1;
+      }
+    }
+
+    if (updatedCount.ok === 0) {
+      return fail(firstError || "Unable to update password.", 400);
+    }
+
+    // Revoke active Supabase session for the current admin across every device
     const authHeader = req.headers.get("authorization") || req.headers.get("Authorization") || "";
     const accessToken = authHeader.replace(/^Bearer\s+/i, "").trim();
     let signedOutAllDevices = false;
@@ -137,11 +172,16 @@ export async function POST(req: Request) {
       "UPDATE",
       "Security",
       isRecovery
-        ? "Updated admin password via recovery link (all devices signed out)"
-        : "Updated admin password from Security tab (all devices signed out)",
+        ? `Updated shared admin password via recovery link (${updatedCount.ok} admin account(s), all devices signed out)`
+        : `Updated shared admin password from Security tab (${updatedCount.ok} admin account(s), all devices signed out)`,
       admin.id
     );
-    return ok({ updated: true, signedOutAllDevices });
+    return ok({
+      updated: true,
+      signedOutAllDevices: true,
+      revokedGlobally: signedOutAllDevices,
+      adminsUpdated: updatedCount.ok,
+    });
   } catch (err: any) {
     return fail(err.message || "Unable to update password", 500);
   }

@@ -15,8 +15,10 @@ import {
 import { dashboardApi } from '@/lib/adminApi/endpoints';
 import axiosClient from '@/lib/adminApi/axiosClient';
 import { useAdminToast } from '@/context/AdminToastContext';
+import { useAuth } from '@/context/AdminAuthContext';
 
 export default function Dashboard() {
+  const { admin } = useAuth();
   const [stats, setStats] = useState(null);
   const [loading, setLoading] = useState(true);
   const [ragStatus, setRagStatus] = useState({ count: 0, lastSyncedAt: null });
@@ -56,7 +58,7 @@ export default function Dashboard() {
         <div>
           <h1 className="text-2xl font-semibold tracking-tight text-ink">Overview</h1>
           <p className="mt-1 text-sm text-muted">
-            Welcome back. Here&apos;s what&apos;s happening today.
+            Welcome back{admin?.email ? `, ${admin.email}` : ''}. Here&apos;s what&apos;s happening today.
           </p>
         </div>
 
