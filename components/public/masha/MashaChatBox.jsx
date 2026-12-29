@@ -12,7 +12,7 @@ import {
 } from 'react-icons/fi';
 import { useSettings } from '@/context/SettingsContext';
 
-const DEFAULT_MOANA_QUESTIONS = [
+const DEFAULT_MASHA_QUESTIONS = [
   'What projects has Preethika built?',
   'Give me a summary of the YojanaSethu project and its tech stack.',
   'Give me a summary of the Blood Bank Management System (DBMS) project.',
@@ -35,10 +35,10 @@ const DEFAULT_MOANA_QUESTIONS = [
 ];
 
 const WELCOME_TEXT =
-  "Hi! I'm **Moana**, Preethika Poojary's portfolio AI assistant. Ask me anything about her projects, internships, hackathons, skills, certificates, or blog posts.";
+  "Hi! I'm **Masha**, Preethika Poojary's portfolio AI assistant. Ask me anything about her projects, internships, hackathons, skills, certificates, or blog posts.";
 
 function pickQuestions(pool, exclude = []) {
-  const list = Array.isArray(pool) && pool.length > 0 ? pool : DEFAULT_MOANA_QUESTIONS;
+  const list = Array.isArray(pool) && pool.length > 0 ? pool : DEFAULT_MASHA_QUESTIONS;
   if (list.length <= 4) return list;
   const excludeSet = new Set(exclude);
   const fresh = list.filter((q) => !excludeSet.has(q));
@@ -46,19 +46,19 @@ function pickQuestions(pool, exclude = []) {
   return [...source].sort(() => Math.random() - 0.5).slice(0, 4);
 }
 
-export default function MoanaChatBox({ isFullScreen = false }) {
+export default function MashaChatBox({ isFullScreen = false }) {
   const { settings } = useSettings();
-  const introText = settings?.seo?.moanaIntro || WELCOME_TEXT;
+  const introText = settings?.seo?.mashaIntro || WELCOME_TEXT;
   const clearText =
-    settings?.seo?.moanaClearText ||
+    settings?.seo?.mashaClearText ||
     "Conversation cleared. Feel free to ask about Preethika's projects, experience, or tech stack!";
 
   const questionPool = useMemo(() => {
-    const custom = settings?.seo?.moanaQuestions;
+    const custom = settings?.seo?.mashaQuestions;
     if (Array.isArray(custom) && custom.length > 0) {
       return custom.map((q) => String(q).trim()).filter(Boolean);
     }
-    return DEFAULT_MOANA_QUESTIONS;
+    return DEFAULT_MASHA_QUESTIONS;
   }, [settings]);
 
   const [messages, setMessages] = useState([
@@ -136,7 +136,7 @@ export default function MoanaChatBox({ isFullScreen = false }) {
       });
       const json = await res.json();
       if (!res.ok || !json?.success) {
-        throw new Error(json?.message || 'Failed to get a response from Moana.');
+        throw new Error(json?.message || 'Failed to get a response from Masha.');
       }
 
       const answer = json.data?.answer || 'No answer found.';
@@ -199,7 +199,7 @@ export default function MoanaChatBox({ isFullScreen = false }) {
               href={linkUrl}
               target={isExternal ? '_blank' : undefined}
               rel={isExternal ? 'noopener noreferrer' : undefined}
-              className="moana-inline-link"
+              className="masha-inline-link"
             >
               {linkText}
               <FiExternalLink size={11} style={{ display: 'inline', marginLeft: '3px' }} />
@@ -212,19 +212,19 @@ export default function MoanaChatBox({ isFullScreen = false }) {
   };
 
   return (
-    <div className={`moana-container ${isFullScreen ? 'is-fullscreen' : ''}`}>
-      <div ref={messagesAreaRef} className="moana-messages-area">
+    <div className={`masha-container ${isFullScreen ? 'is-fullscreen' : ''}`}>
+      <div ref={messagesAreaRef} className="masha-messages-area">
         {messages.map((m) => (
-          <div key={m.id} className={`moana-message-row ${m.role}`}>
-            <div className={`moana-bubble ${m.role}`}>
+          <div key={m.id} className={`masha-message-row ${m.role}`}>
+            <div className={`masha-bubble ${m.role}`}>
               {m.role === 'assistant' && (
-                <div className="moana-avatar-tag">
+                <div className="masha-avatar-tag">
                   <span>✨</span>
-                  <span>Moana</span>
+                  <span>Masha</span>
                 </div>
               )}
 
-              <div className="moana-text-content">
+              <div className="masha-text-content">
                 {m.content ? (
                   m.content.split('\n\n').map((para, i, arr) => (
                     <p
@@ -235,7 +235,7 @@ export default function MoanaChatBox({ isFullScreen = false }) {
                     </p>
                   ))
                 ) : (
-                  <span className="moana-typing-cursor">
+                  <span className="masha-typing-cursor">
                     <FiLoader size={14} className="animate-spin" />
                     Retrieving context...
                   </span>
@@ -243,34 +243,34 @@ export default function MoanaChatBox({ isFullScreen = false }) {
               </div>
 
               {m.sources && m.sources.length > 0 && (
-                <div className="moana-sources-wrapper">
+                <div className="masha-sources-wrapper">
                   <button
                     type="button"
                     onClick={() => toggleSources(m.id)}
-                    className={`moana-view-sources-btn ${expandedSources[m.id] ? 'is-active' : ''}`}
+                    className={`masha-view-sources-btn ${expandedSources[m.id] ? 'is-active' : ''}`}
                     aria-expanded={!!expandedSources[m.id]}
                   >
                     <FiBookOpen size={12} />
                     <span>{expandedSources[m.id] ? 'Hide Sources' : 'View Sources'}</span>
-                    <span className="moana-sources-count">{m.sources.length}</span>
+                    <span className="masha-sources-count">{m.sources.length}</span>
                     <FiChevronDown
                       size={12}
-                      className={`moana-sources-chevron ${expandedSources[m.id] ? 'is-open' : ''}`}
+                      className={`masha-sources-chevron ${expandedSources[m.id] ? 'is-open' : ''}`}
                     />
                   </button>
 
                   {expandedSources[m.id] && (
-                    <div className="moana-sources-list">
+                    <div className="masha-sources-list">
                       {m.sources.map((s, idx) => (
                         <Link
                           key={idx}
                           href={s.url}
-                          className="moana-source-pill"
+                          className="masha-source-pill"
                           title={s.title}
                         >
                           <span>{s.title}</span>
                           {typeof s.similarity === 'number' && (
-                            <span className="moana-source-badge">{s.similarity}%</span>
+                            <span className="masha-source-badge">{s.similarity}%</span>
                           )}
                         </Link>
                       ))}
@@ -284,13 +284,13 @@ export default function MoanaChatBox({ isFullScreen = false }) {
       </div>
 
       {messages.length <= 2 && starterQuestions.length > 0 && (
-        <div className="moana-starter-container">
-          <div className="moana-starter-header">
-            <span className="moana-starter-title">Suggested Inquiries</span>
+        <div className="masha-starter-container">
+          <div className="masha-starter-header">
+            <span className="masha-starter-title">Suggested Inquiries</span>
             <button
               type="button"
               onClick={handleShuffle}
-              className="moana-shuffle-btn"
+              className="masha-shuffle-btn"
               title="Shuffle new suggestions"
               disabled={loading || cooldown}
             >
@@ -298,12 +298,12 @@ export default function MoanaChatBox({ isFullScreen = false }) {
               <span>Shuffle suggestions</span>
             </button>
           </div>
-          <div className="moana-starter-chips">
+          <div className="masha-starter-chips">
             {starterQuestions.map((prompt, idx) => (
               <button
                 key={idx}
                 type="button"
-                className="moana-chip"
+                className="masha-chip"
                 onClick={() => handleSend(prompt)}
                 disabled={loading || cooldown}
               >
@@ -319,12 +319,12 @@ export default function MoanaChatBox({ isFullScreen = false }) {
           e.preventDefault();
           handleSend(input);
         }}
-        className="moana-input-bar"
+        className="masha-input-bar"
       >
         <button
           type="button"
           onClick={handleClear}
-          className="moana-icon-btn"
+          className="masha-icon-btn"
           title="Reset conversation"
           disabled={loading || messages.length <= 1}
         >
@@ -336,16 +336,16 @@ export default function MoanaChatBox({ isFullScreen = false }) {
           type="text"
           value={input}
           onChange={(e) => setInput(e.target.value)}
-          placeholder={cooldown ? 'Please wait a moment...' : 'Ask Moana anything...'}
+          placeholder={cooldown ? 'Please wait a moment...' : 'Ask Masha anything...'}
           disabled={loading || cooldown}
           maxLength={400}
-          className="moana-input-field"
+          className="masha-input-field"
         />
 
         <button
           type="submit"
           disabled={!input.trim() || loading || cooldown}
-          className="moana-submit-btn"
+          className="masha-submit-btn"
           aria-label="Send query"
         >
           {loading ? <FiLoader size={16} className="animate-spin" /> : <FiArrowUp size={16} />}

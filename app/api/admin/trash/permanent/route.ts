@@ -65,7 +65,7 @@ export async function POST(req: Request) {
     const validPassword = await verifyAdminPassword(admin.email, password);
     if (!validPassword) return fail("Incorrect admin password", 403);
 
-    if (module === "moana-question") {
+    if (module === "masha-question") {
       const supabase = getServiceSupabase();
       const { data: settingsRow } = await supabase
         .from("site_settings")
@@ -74,7 +74,7 @@ export async function POST(req: Request) {
         .maybeSingle();
       if (!settingsRow) return fail("Site settings not found", 404);
       const seo = settingsRow.seo || {};
-      const list: any[] = Array.isArray(seo.moanaQuestionItems) ? [...seo.moanaQuestionItems] : [];
+      const list: any[] = Array.isArray(seo.mashaQuestionItems) ? [...seo.mashaQuestionItems] : [];
       const nextList = list.filter((item) => item?.id !== id);
       if (nextList.length === list.length) return fail("Question not found in trash", 404);
 
@@ -85,13 +85,13 @@ export async function POST(req: Request) {
       const { error } = await supabase
         .from("site_settings")
         .update({
-          seo: { ...seo, moanaQuestionItems: nextList, moanaQuestions: activePlain },
+          seo: { ...seo, mashaQuestionItems: nextList, mashaQuestions: activePlain },
           updated_at: new Date().toISOString(),
         })
         .eq("id", settingsRow.id);
       if (error) return fail(error.message, 400);
 
-      await logAdminActivity(admin, "PERMANENT_DELETE", "MoanaQuestion", "Permanently deleted Moana question", id);
+      await logAdminActivity(admin, "PERMANENT_DELETE", "MashaQuestion", "Permanently deleted Masha question", id);
       return ok({ deleted: true, id });
     }
 

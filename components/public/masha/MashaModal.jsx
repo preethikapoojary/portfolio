@@ -4,13 +4,13 @@ import { useEffect } from 'react';
 import Link from 'next/link';
 import { FiMaximize2, FiX } from 'react-icons/fi';
 import { useSettings } from '@/context/SettingsContext';
-import MoanaChatBox from './MoanaChatBox';
+import MashaChatBox from './MashaChatBox';
 
 const DEFAULT_TAGLINE = 'Portfolio Copilot & Knowledge Navigator';
 
-export default function MoanaModal({ isOpen, onClose }) {
+export default function MashaModal({ isOpen, onClose }) {
   const { settings } = useSettings();
-  const tagline = settings?.seo?.moanaTagline || DEFAULT_TAGLINE;
+  const tagline = settings?.seo?.mashaTagline || DEFAULT_TAGLINE;
   useEffect(() => {
     const handleKeyDown = (e) => {
       if (e.key === 'Escape' && isOpen) {
@@ -34,32 +34,32 @@ export default function MoanaModal({ isOpen, onClose }) {
   if (!isOpen) return null;
 
   return (
-    <div className="moana-modal-backdrop">
+    <div className="masha-modal-backdrop">
       <div
-        className="moana-modal-content"
+        className="masha-modal-content"
         role="dialog"
         aria-modal="true"
-        aria-labelledby="moana-modal-title"
+        aria-labelledby="masha-modal-title"
       >
-        <div className="moana-modal-header">
-          <div className="moana-modal-title-group">
-            <div className="moana-icon-badge" aria-hidden="true">
+        <div className="masha-modal-header">
+          <div className="masha-modal-title-group">
+            <div className="masha-icon-badge" aria-hidden="true">
               ✨
             </div>
             <div>
-              <h2 id="moana-modal-title" className="moana-modal-heading font-display">
-                Moana
+              <h2 id="masha-modal-title" className="masha-modal-heading font-display">
+                Masha
               </h2>
-              <span className="moana-modal-tagline">{tagline}</span>
+              <span className="masha-modal-tagline">{tagline}</span>
             </div>
           </div>
 
-          <div className="moana-modal-actions">
+          <div className="masha-modal-actions">
             <Link
-              href="/moana"
+              href="/masha"
               onClick={onClose}
-              className="moana-header-btn"
-              aria-label="Open full screen Moana page"
+              className="masha-header-btn"
+              aria-label="Open full screen Masha page"
             >
               <FiMaximize2 size={13} />
               <span>Full Screen</span>
@@ -68,24 +68,24 @@ export default function MoanaModal({ isOpen, onClose }) {
             <button
               type="button"
               onClick={onClose}
-              className="moana-header-btn"
-              aria-label="Close Moana"
+              className="masha-header-btn"
+              aria-label="Close Masha"
             >
               <FiX size={16} />
             </button>
           </div>
         </div>
 
-        <div className="moana-modal-body">
-          <MoanaChatBox />
+        <div className="masha-modal-body">
+          <MashaChatBox />
         </div>
 
-        <div className="moana-modal-footer">
-          <span className="moana-meta-label">
-            <span className="moana-live-dot" aria-hidden="true" />
+        <div className="masha-modal-footer">
+          <span className="masha-meta-label">
+            <span className="masha-live-dot" aria-hidden="true" />
             Grounded on portfolio data
           </span>
-          <span className="moana-esc-hint">
+          <span className="masha-esc-hint">
             Press <kbd>Esc</kbd> or click <kbd>&times;</kbd> to close
           </span>
         </div>

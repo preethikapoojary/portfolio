@@ -98,7 +98,7 @@ export async function POST(req: Request) {
     ) {
       return ok({
         answer:
-          "I'm Moana, Preethika's portfolio assistant. I can only answer questions about Preethika's projects, experience, skills, certificates, and blogs.",
+          "I'm Masha, Preethika's portfolio assistant. I can only answer questions about Preethika's projects, experience, skills, certificates, and blogs.",
         sources: [],
       });
     }

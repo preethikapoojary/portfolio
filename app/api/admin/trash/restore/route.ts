@@ -36,7 +36,7 @@ export async function POST(req: Request) {
 
     const now = new Date().toISOString();
 
-    if (module === "moana-question") {
+    if (module === "masha-question") {
       const supabase = getServiceSupabase();
       const { data: settingsRow } = await supabase
         .from("site_settings")
@@ -45,7 +45,7 @@ export async function POST(req: Request) {
         .maybeSingle();
       if (!settingsRow) return fail("Site settings not found", 404);
       const seo = settingsRow.seo || {};
-      const list: any[] = Array.isArray(seo.moanaQuestionItems) ? [...seo.moanaQuestionItems] : [];
+      const list: any[] = Array.isArray(seo.mashaQuestionItems) ? [...seo.mashaQuestionItems] : [];
       const idx = list.findIndex((item) => item?.id === id);
       if (idx === -1) return fail("Question not found in trash", 404);
 
@@ -57,13 +57,13 @@ export async function POST(req: Request) {
       const { error } = await supabase
         .from("site_settings")
         .update({
-          seo: { ...seo, moanaQuestionItems: list, moanaQuestions: activePlain },
+          seo: { ...seo, mashaQuestionItems: list, mashaQuestions: activePlain },
           updated_at: now,
         })
         .eq("id", settingsRow.id);
       if (error) return fail(error.message, 400);
 
-      await logAdminActivity(admin, "RESTORE", "MoanaQuestion", "Restored Moana question from trash", id);
+      await logAdminActivity(admin, "RESTORE", "MashaQuestion", "Restored Masha question from trash", id);
       return ok({ restored: true, id });
     }
 

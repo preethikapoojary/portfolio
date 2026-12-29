@@ -148,7 +148,7 @@ export async function GET() {
       `- **[Blog](${SITE_URL}/blog)** — Technical articles, learnings, and project reflections.`,
       `- **[Testimonials](${SITE_URL}/testimonials)** — Peer, teammate, and mentor recommendations.`,
       `- **[Contact](${SITE_URL}/contact)** — Direct communication and collaboration channels.`,
-      `- **[Moana AI Copilot](${SITE_URL}/moana)** — Interactive RAG-powered portfolio assistant backed by Supabase pgvector and Google Gemini.`,
+      `- **[Masha AI Copilot](${SITE_URL}/masha)** — Interactive RAG-powered portfolio assistant backed by Supabase pgvector and Google Gemini.`,
       "",
       "---",
       "",

@@ -423,10 +423,10 @@ html.dark body:not(.admin-body) .editorial-prose .ed-article-table-wrap th {
 }
 
 /* ==========================================================================
-   MOANA — PORTFOLIO RAG COPILOT (FLOATING BAR, MODAL & FULLSCREEN PAGE)
+   MASHA — PORTFOLIO RAG COPILOT (FLOATING BAR, MODAL & FULLSCREEN PAGE)
    ========================================================================== */
 
-.moana-floating-trigger {
+.masha-floating-trigger {
   position: fixed;
   bottom: 2rem;
   right: 2rem;
@@ -455,14 +455,14 @@ html.dark body:not(.admin-body) .editorial-prose .ed-article-table-wrap th {
               background 0.2s ease;
 }
 
-html.dark body:not(.admin-body) .moana-floating-trigger {
+html.dark body:not(.admin-body) .masha-floating-trigger {
   background: #232320;
   color: #f6f4ef;
   border: 1px solid #32322e;
   box-shadow: 0 8px 24px rgba(0, 0, 0, 0.55);
 }
 
-.moana-trigger-icon {
+.masha-trigger-icon {
   display: flex;
   align-items: center;
   justify-content: center;
@@ -479,7 +479,7 @@ html.dark body:not(.admin-body) .moana-floating-trigger {
   transition: transform 0.25s ease;
 }
 
-.moana-trigger-expanded {
+.masha-trigger-expanded {
   display: flex;
   align-items: center;
   gap: 0.65rem;
@@ -492,20 +492,20 @@ html.dark body:not(.admin-body) .moana-floating-trigger {
               opacity 0.22s ease;
 }
 
-.moana-trigger-text {
+.masha-trigger-text {
   letter-spacing: -0.01em;
   font-weight: 600;
   color: #ffffff;
 }
 
-.moana-trigger-badge {
+.masha-trigger-badge {
   display: inline-flex;
   align-items: center;
   gap: 0.2rem;
   opacity: 0.85;
 }
 
-.moana-trigger-badge kbd {
+.masha-trigger-badge kbd {
   display: inline-block;
   padding: 0.15rem 0.35rem;
   font-size: 0.68rem;
@@ -517,18 +517,18 @@ html.dark body:not(.admin-body) .moana-floating-trigger {
 }
 
 @media (min-width: 769px) {
-  .moana-floating-trigger:hover {
+  .masha-floating-trigger:hover {
     width: 224px;
     padding-right: 1.15rem;
     transform: translateY(-2px);
     box-shadow: 0 14px 34px rgba(0, 0, 0, 0.38);
   }
 
-  .moana-floating-trigger:hover .moana-trigger-icon {
+  .masha-floating-trigger:hover .masha-trigger-icon {
     transform: rotate(8deg) scale(1.08);
   }
 
-  .moana-floating-trigger:hover .moana-trigger-expanded {
+  .masha-floating-trigger:hover .masha-trigger-expanded {
     max-width: 175px;
     opacity: 1;
     pointer-events: auto;
@@ -536,19 +536,19 @@ html.dark body:not(.admin-body) .moana-floating-trigger {
 }
 
 @media (max-width: 768px) {
-  .moana-floating-trigger {
+  .masha-floating-trigger {
     bottom: 1.25rem;
     right: 1.25rem;
     width: 48px;
     height: 48px;
   }
-  .moana-trigger-expanded {
+  .masha-trigger-expanded {
     display: none !important;
   }
 }
 
 /* Modal Backdrop & Card */
-.moana-modal-backdrop {
+.masha-modal-backdrop {
   position: fixed;
   inset: 0;
   z-index: 100000;
@@ -561,7 +561,7 @@ html.dark body:not(.admin-body) .moana-floating-trigger {
   -webkit-backdrop-filter: blur(8px);
 }
 
-.moana-modal-content {
+.masha-modal-content {
   display: flex;
   flex-direction: column;
   width: 100%;
@@ -576,13 +576,13 @@ html.dark body:not(.admin-body) .moana-floating-trigger {
   overflow: hidden;
 }
 
-html.dark body:not(.admin-body) .moana-modal-content {
+html.dark body:not(.admin-body) .masha-modal-content {
   background: #191917;
   border: 1px solid #32322e;
   color: #f6f4ef;
 }
 
-.moana-modal-header {
+.masha-modal-header {
   display: flex;
   align-items: center;
   justify-content: space-between;
@@ -591,18 +591,18 @@ html.dark body:not(.admin-body) .moana-modal-content {
   background: rgba(233, 229, 220, 0.35);
 }
 
-html.dark body:not(.admin-body) .moana-modal-header {
+html.dark body:not(.admin-body) .masha-modal-header {
   border-bottom: 1px solid #32322e;
   background: #232320;
 }
 
-.moana-modal-title-group {
+.masha-modal-title-group {
   display: flex;
   align-items: center;
   gap: 0.75rem;
 }
 
-.moana-icon-badge {
+.masha-icon-badge {
   display: flex;
   align-items: center;
   justify-content: center;
@@ -615,19 +615,19 @@ html.dark body:not(.admin-body) .moana-modal-header {
   flex-shrink: 0;
 }
 
-html.dark body:not(.admin-body) .moana-icon-badge {
+html.dark body:not(.admin-body) .masha-icon-badge {
   background: #191917;
   border: 1px solid #32322e;
 }
 
-.moana-modal-heading {
+.masha-modal-heading {
   margin: 0;
   font-size: 1.35rem;
   font-weight: 500;
   line-height: 1.1;
 }
 
-.moana-modal-tagline {
+.masha-modal-tagline {
   display: block;
   margin-top: 0.15rem;
   font-size: 0.68rem;
@@ -636,17 +636,17 @@ html.dark body:not(.admin-body) .moana-icon-badge {
   color: #89877f;
 }
 
-html.dark body:not(.admin-body) .moana-modal-tagline {
+html.dark body:not(.admin-body) .masha-modal-tagline {
   color: #a6a39b;
 }
 
-.moana-modal-actions {
+.masha-modal-actions {
   display: flex;
   align-items: center;
   gap: 0.4rem;
 }
 
-.moana-header-btn {
+.masha-header-btn {
   display: inline-flex;
   align-items: center;
   gap: 0.35rem;
@@ -664,28 +664,28 @@ html.dark body:not(.admin-body) .moana-modal-tagline {
   text-decoration: none;
 }
 
-html.dark body:not(.admin-body) .moana-header-btn {
+html.dark body:not(.admin-body) .masha-header-btn {
   border: 1px solid #32322e;
 }
 
-.moana-header-btn:hover {
+.masha-header-btn:hover {
   background: rgba(233, 229, 220, 0.6);
   border-color: #22221f;
 }
 
-html.dark body:not(.admin-body) .moana-header-btn:hover {
+html.dark body:not(.admin-body) .masha-header-btn:hover {
   background: rgba(255, 255, 255, 0.08);
   border-color: #f6f4ef;
 }
 
-.moana-modal-body {
+.masha-modal-body {
   flex: 1;
   min-height: 0;
   display: flex;
   flex-direction: column;
 }
 
-.moana-modal-footer {
+.masha-modal-footer {
   display: flex;
   align-items: center;
   justify-content: space-between;
@@ -698,19 +698,19 @@ html.dark body:not(.admin-body) .moana-header-btn:hover {
   background: rgba(233, 229, 220, 0.35);
 }
 
-html.dark body:not(.admin-body) .moana-modal-footer {
+html.dark body:not(.admin-body) .masha-modal-footer {
   color: #a6a39b;
   border-top: 1px solid #32322e;
   background: #232320;
 }
 
-.moana-meta-label {
+.masha-meta-label {
   display: inline-flex;
   align-items: center;
   gap: 0.4rem;
 }
 
-.moana-live-dot {
+.masha-live-dot {
   width: 6px;
   height: 6px;
   border-radius: 50%;
@@ -718,19 +718,19 @@ html.dark body:not(.admin-body) .moana-modal-footer {
   display: inline-block;
 }
 
-.moana-esc-hint kbd {
+.masha-esc-hint kbd {
   padding: 0.1rem 0.3rem;
   font-size: 0.68rem;
   background: rgba(0, 0, 0, 0.08);
   border-radius: 3px;
 }
 
-html.dark body:not(.admin-body) .moana-esc-hint kbd {
+html.dark body:not(.admin-body) .masha-esc-hint kbd {
   background: rgba(255, 255, 255, 0.12);
 }
 
 /* Reusable Chat Box Component */
-.moana-container {
+.masha-container {
   display: flex;
   flex-direction: column;
   height: 100%;
@@ -738,7 +738,7 @@ html.dark body:not(.admin-body) .moana-esc-hint kbd {
   overflow: hidden;
 }
 
-.moana-messages-area {
+.masha-messages-area {
   flex: 1;
   overflow-y: auto;
   padding: 1.25rem;
@@ -747,20 +747,20 @@ html.dark body:not(.admin-body) .moana-esc-hint kbd {
   gap: 1.15rem;
 }
 
-.moana-message-row {
+.masha-message-row {
   display: flex;
   width: 100%;
 }
 
-.moana-message-row.user {
+.masha-message-row.user {
   justify-content: flex-end;
 }
 
-.moana-message-row.assistant {
+.masha-message-row.assistant {
   justify-content: flex-start;
 }
 
-.moana-bubble {
+.masha-bubble {
   max-width: 86%;
   padding: 0.85rem 1.15rem;
   border-radius: 2px;
@@ -769,33 +769,33 @@ html.dark body:not(.admin-body) .moana-esc-hint kbd {
   word-break: break-word;
 }
 
-.moana-bubble.user {
+.masha-bubble.user {
   background: #22221f;
   color: #f6f4ef;
 }
 
-html.dark body:not(.admin-body) .moana-bubble.user {
+html.dark body:not(.admin-body) .masha-bubble.user {
   background: #f6f4ef;
   color: #191917;
   border: 1px solid #32322e;
 }
 
-.moana-text-content p {
+.masha-text-content p {
   white-space: pre-line;
 }
 
-.moana-bubble.assistant {
+.masha-bubble.assistant {
   background: rgba(233, 229, 220, 0.45);
   border: 1px solid #dcd9d1;
   color: inherit;
 }
 
-html.dark body:not(.admin-body) .moana-bubble.assistant {
+html.dark body:not(.admin-body) .masha-bubble.assistant {
   background: #232320;
   border: 1px solid #32322e;
 }
 
-.moana-avatar-tag {
+.masha-avatar-tag {
   display: inline-flex;
   align-items: center;
   gap: 0.35rem;
@@ -807,7 +807,7 @@ html.dark body:not(.admin-body) .moana-bubble.assistant {
   margin-bottom: 0.45rem;
 }
 
-.moana-inline-link {
+.masha-inline-link {
   color: inherit;
   text-decoration: underline;
   text-underline-offset: 3px;
@@ -815,11 +815,11 @@ html.dark body:not(.admin-body) .moana-bubble.assistant {
   transition: opacity 0.2s ease;
 }
 
-.moana-inline-link:hover {
+.masha-inline-link:hover {
   opacity: 0.7;
 }
 
-.moana-typing-cursor {
+.masha-typing-cursor {
   display: inline-flex;
   align-items: center;
   gap: 0.35rem;
@@ -828,7 +828,7 @@ html.dark body:not(.admin-body) .moana-bubble.assistant {
 }
 
 /* Collapsible Sources Bar */
-.moana-sources-wrapper {
+.masha-sources-wrapper {
   margin-top: 0.75rem;
   padding-top: 0.6rem;
   border-top: 1px solid rgba(0, 0, 0, 0.06);
@@ -837,11 +837,11 @@ html.dark body:not(.admin-body) .moana-bubble.assistant {
   gap: 0.5rem;
 }
 
-html.dark body:not(.admin-body) .moana-sources-wrapper {
+html.dark body:not(.admin-body) .masha-sources-wrapper {
   border-top: 1px solid rgba(255, 255, 255, 0.06);
 }
 
-.moana-view-sources-btn {
+.masha-view-sources-btn {
   display: inline-flex;
   align-items: center;
   gap: 0.45rem;
@@ -859,32 +859,32 @@ html.dark body:not(.admin-body) .moana-sources-wrapper {
   width: fit-content;
 }
 
-html.dark body:not(.admin-body) .moana-view-sources-btn {
+html.dark body:not(.admin-body) .masha-view-sources-btn {
   background: rgba(255, 255, 255, 0.04);
   border: 1px solid rgba(255, 255, 255, 0.12);
 }
 
-.moana-view-sources-btn:hover {
+.masha-view-sources-btn:hover {
   background: rgba(0, 0, 0, 0.08);
   border-color: rgba(0, 0, 0, 0.2);
 }
 
-html.dark body:not(.admin-body) .moana-view-sources-btn:hover {
+html.dark body:not(.admin-body) .masha-view-sources-btn:hover {
   background: rgba(255, 255, 255, 0.08);
   border-color: rgba(255, 255, 255, 0.2);
 }
 
-.moana-view-sources-btn.is-active {
+.masha-view-sources-btn.is-active {
   background: rgba(0, 0, 0, 0.08);
   border-color: rgba(0, 0, 0, 0.22);
 }
 
-html.dark body:not(.admin-body) .moana-view-sources-btn.is-active {
+html.dark body:not(.admin-body) .masha-view-sources-btn.is-active {
   background: rgba(255, 255, 255, 0.1);
   border-color: rgba(255, 255, 255, 0.22);
 }
 
-.moana-sources-count {
+.masha-sources-count {
   display: inline-flex;
   align-items: center;
   justify-content: center;
@@ -896,27 +896,27 @@ html.dark body:not(.admin-body) .moana-view-sources-btn.is-active {
   font-weight: 600;
 }
 
-html.dark body:not(.admin-body) .moana-sources-count {
+html.dark body:not(.admin-body) .masha-sources-count {
   background: #f6f4ef;
   color: #191917;
 }
 
-.moana-sources-chevron {
+.masha-sources-chevron {
   transition: transform 0.2s ease;
   opacity: 0.7;
 }
 
-.moana-sources-chevron.is-open {
+.masha-sources-chevron.is-open {
   transform: rotate(180deg);
 }
 
-.moana-sources-list {
+.masha-sources-list {
   display: flex;
   flex-direction: column;
   gap: 0.4rem;
 }
 
-.moana-source-pill {
+.masha-source-pill {
   display: flex;
   align-items: center;
   justify-content: space-between;
@@ -931,21 +931,21 @@ html.dark body:not(.admin-body) .moana-sources-count {
   transition: background 0.2s ease, transform 0.15s ease;
 }
 
-html.dark body:not(.admin-body) .moana-source-pill {
+html.dark body:not(.admin-body) .masha-source-pill {
   background: rgba(255, 255, 255, 0.04);
   border: 1px solid rgba(255, 255, 255, 0.1);
 }
 
-.moana-source-pill:hover {
+.masha-source-pill:hover {
   background: rgba(0, 0, 0, 0.07);
   transform: translateY(-1px);
 }
 
-html.dark body:not(.admin-body) .moana-source-pill:hover {
+html.dark body:not(.admin-body) .masha-source-pill:hover {
   background: rgba(255, 255, 255, 0.09);
 }
 
-.moana-source-badge {
+.masha-source-badge {
   font-size: 0.7rem;
   opacity: 0.6;
   font-weight: 600;
@@ -953,11 +953,11 @@ html.dark body:not(.admin-body) .moana-source-pill:hover {
 }
 
 /* Starter Prompts */
-.moana-starter-container {
+.masha-starter-container {
   padding: 0.5rem 1.25rem 0.45rem;
 }
 
-.moana-starter-header {
+.masha-starter-header {
   display: flex;
   align-items: center;
   justify-content: space-between;
@@ -965,7 +965,7 @@ html.dark body:not(.admin-body) .moana-source-pill:hover {
   padding: 0 0.15rem;
 }
 
-.moana-starter-title {
+.masha-starter-title {
   font-size: 0.7rem;
   font-weight: 500;
   text-transform: uppercase;
@@ -973,7 +973,7 @@ html.dark body:not(.admin-body) .moana-source-pill:hover {
   opacity: 0.55;
 }
 
-.moana-shuffle-btn {
+.masha-shuffle-btn {
   display: inline-flex;
   align-items: center;
   gap: 0.3rem;
@@ -992,26 +992,26 @@ html.dark body:not(.admin-body) .moana-source-pill:hover {
   border-radius: 0.35rem;
 }
 
-html.dark body:not(.admin-body) .moana-shuffle-btn {
+html.dark body:not(.admin-body) .masha-shuffle-btn {
   border-color: rgba(255, 255, 255, 0.12);
 }
 
-.moana-shuffle-btn:hover:not(:disabled) {
+.masha-shuffle-btn:hover:not(:disabled) {
   opacity: 1;
   background: rgba(0, 0, 0, 0.04);
 }
 
-html.dark body:not(.admin-body) .moana-shuffle-btn:hover:not(:disabled) {
+html.dark body:not(.admin-body) .masha-shuffle-btn:hover:not(:disabled) {
   background: rgba(255, 255, 255, 0.06);
 }
 
-.moana-starter-chips {
+.masha-starter-chips {
   display: flex;
   flex-wrap: wrap;
   gap: 0.45rem;
 }
 
-.moana-chip {
+.masha-chip {
   padding: 0.42rem 0.75rem;
   border-radius: 0.45rem;
   background: rgba(0, 0, 0, 0.025);
@@ -1024,23 +1024,23 @@ html.dark body:not(.admin-body) .moana-shuffle-btn:hover:not(:disabled) {
   text-align: left;
 }
 
-html.dark body:not(.admin-body) .moana-chip {
+html.dark body:not(.admin-body) .masha-chip {
   background: rgba(255, 255, 255, 0.035);
   border: 1px solid rgba(255, 255, 255, 0.09);
 }
 
-.moana-chip:hover:not(:disabled) {
+.masha-chip:hover:not(:disabled) {
   background: rgba(0, 0, 0, 0.07);
   border-color: rgba(0, 0, 0, 0.18);
 }
 
-html.dark body:not(.admin-body) .moana-chip:hover:not(:disabled) {
+html.dark body:not(.admin-body) .masha-chip:hover:not(:disabled) {
   background: rgba(255, 255, 255, 0.09);
   border-color: rgba(255, 255, 255, 0.18);
 }
 
 /* Input Bar */
-.moana-input-bar {
+.masha-input-bar {
   display: flex;
   align-items: center;
   gap: 0.5rem;
@@ -1050,12 +1050,12 @@ html.dark body:not(.admin-body) .moana-chip:hover:not(:disabled) {
   flex-shrink: 0;
 }
 
-html.dark body:not(.admin-body) .moana-input-bar {
+html.dark body:not(.admin-body) .masha-input-bar {
   background: #191917;
   border-top: 1px solid #32322e;
 }
 
-.moana-icon-btn {
+.masha-icon-btn {
   display: flex;
   align-items: center;
   justify-content: center;
@@ -1070,24 +1070,24 @@ html.dark body:not(.admin-body) .moana-input-bar {
   flex-shrink: 0;
 }
 
-html.dark body:not(.admin-body) .moana-icon-btn {
+html.dark body:not(.admin-body) .masha-icon-btn {
   border: 1px solid rgba(255, 255, 255, 0.1);
 }
 
-.moana-icon-btn:hover:not(:disabled) {
+.masha-icon-btn:hover:not(:disabled) {
   background: rgba(0, 0, 0, 0.05);
 }
 
-html.dark body:not(.admin-body) .moana-icon-btn:hover:not(:disabled) {
+html.dark body:not(.admin-body) .masha-icon-btn:hover:not(:disabled) {
   background: rgba(255, 255, 255, 0.08);
 }
 
-.moana-icon-btn:disabled {
+.masha-icon-btn:disabled {
   opacity: 0.3;
   cursor: not-allowed;
 }
 
-.moana-input-field {
+.masha-input-field {
   flex: 1;
   min-width: 0;
   padding: 0.6rem 0.9rem;
@@ -1101,22 +1101,22 @@ html.dark body:not(.admin-body) .moana-icon-btn:hover:not(:disabled) {
   transition: border-color 0.2s ease, background 0.2s ease;
 }
 
-html.dark body:not(.admin-body) .moana-input-field {
+html.dark body:not(.admin-body) .masha-input-field {
   border: 1px solid rgba(255, 255, 255, 0.14);
   background: rgba(255, 255, 255, 0.02);
 }
 
-.moana-input-field:focus {
+.masha-input-field:focus {
   border-color: #22221f;
   background: #ffffff;
 }
 
-html.dark body:not(.admin-body) .moana-input-field:focus {
+html.dark body:not(.admin-body) .masha-input-field:focus {
   border-color: #f6f4ef;
   background: #1c1c1c;
 }
 
-.moana-submit-btn {
+.masha-submit-btn {
   display: flex;
   align-items: center;
   justify-content: center;
@@ -1131,22 +1131,22 @@ html.dark body:not(.admin-body) .moana-input-field:focus {
   flex-shrink: 0;
 }
 
-html.dark body:not(.admin-body) .moana-submit-btn {
+html.dark body:not(.admin-body) .masha-submit-btn {
   background: #f6f4ef;
   color: #191917;
 }
 
-.moana-submit-btn:hover:not(:disabled) {
+.masha-submit-btn:hover:not(:disabled) {
   transform: scale(1.04);
 }
 
-.moana-submit-btn:disabled {
+.masha-submit-btn:disabled {
   opacity: 0.35;
   cursor: not-allowed;
 }
 
-/* Fullscreen Page (/moana) */
-.moana-page-wrapper {
+/* Fullscreen Page (/masha) */
+.masha-page-wrapper {
   min-height: calc(100vh - 120px);
   padding: 2.5rem 1.5rem 4rem 1.5rem;
   display: flex;
@@ -1154,7 +1154,7 @@ html.dark body:not(.admin-body) .moana-submit-btn {
   align-items: center;
 }
 
-.moana-page-container {
+.masha-page-container {
   width: 100%;
   max-width: 860px;
   display: flex;
@@ -1163,7 +1163,7 @@ html.dark body:not(.admin-body) .moana-submit-btn {
   gap: 1.75rem;
 }
 
-.moana-page-header {
+.masha-page-header {
   display: flex;
   flex-direction: column;
   align-items: center;
@@ -1171,7 +1171,7 @@ html.dark body:not(.admin-body) .moana-submit-btn {
   gap: 0.65rem;
 }
 
-.moana-hero-title {
+.masha-hero-title {
   display: inline-flex;
   align-items: center;
   justify-content: center;
@@ -1182,7 +1182,7 @@ html.dark body:not(.admin-body) .moana-submit-btn {
   margin: 0;
 }
 
-.moana-hero-subtitle {
+.masha-hero-subtitle {
   max-width: 540px;
   font-size: 0.95rem;
   line-height: 1.6;
@@ -1190,11 +1190,11 @@ html.dark body:not(.admin-body) .moana-submit-btn {
   margin: 0;
 }
 
-html.dark body:not(.admin-body) .moana-hero-subtitle {
+html.dark body:not(.admin-body) .masha-hero-subtitle {
   color: #a6a39b;
 }
 
-.moana-fullscreen-card {
+.masha-fullscreen-card {
   height: 620px;
   width: 100%;
   background: #f6f4ef;
@@ -1204,56 +1204,56 @@ html.dark body:not(.admin-body) .moana-hero-subtitle {
   overflow: hidden;
 }
 
-html.dark body:not(.admin-body) .moana-fullscreen-card {
+html.dark body:not(.admin-body) .masha-fullscreen-card {
   background: #191917;
   border: 1px solid #32322e;
   box-shadow: 0 16px 45px rgba(0, 0, 0, 0.35);
 }
 
 @media (max-width: 768px) {
-  .moana-modal-backdrop {
+  .masha-modal-backdrop {
     padding: 0.75rem;
   }
-  .moana-modal-content {
+  .masha-modal-content {
     height: 90dvh;
     max-height: 90dvh;
   }
-  .moana-modal-footer {
+  .masha-modal-footer {
     flex-wrap: wrap;
     gap: 0.35rem;
   }
-  .moana-page-wrapper {
+  .masha-page-wrapper {
     min-height: auto;
     padding: 1.25rem 0.75rem 2.5rem 0.75rem;
   }
-  .moana-page-container {
+  .masha-page-container {
     gap: 1.15rem;
   }
-  .moana-hero-title {
+  .masha-hero-title {
     font-size: 2.1rem;
   }
-  .moana-hero-subtitle {
+  .masha-hero-subtitle {
     font-size: 0.88rem;
     padding: 0 0.5rem;
   }
-  .moana-fullscreen-card {
+  .masha-fullscreen-card {
     height: 600px;
     max-height: calc(100dvh - 170px);
     min-height: 440px;
   }
-  .moana-messages-area {
+  .masha-messages-area {
     padding: 0.85rem 0.75rem;
     gap: 0.85rem;
   }
-  .moana-bubble {
+  .masha-bubble {
     max-width: 92%;
     font-size: 0.88rem;
     padding: 0.75rem 0.95rem;
   }
-  .moana-starter-container {
+  .masha-starter-container {
     padding: 0.45rem 0.75rem 0.35rem;
   }
-  .moana-input-bar {
+  .masha-input-bar {
     padding: 0.65rem;
     gap: 0.4rem;
   }

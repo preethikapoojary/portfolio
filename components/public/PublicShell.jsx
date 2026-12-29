@@ -7,7 +7,7 @@ import { SettingsProvider } from '@/context/SettingsContext';
 import Navbar from '@/components/public/layout/Navbar';
 import Footer from '@/components/public/layout/Footer';
 import AnalyticsTracker from '@/components/public/AnalyticsTracker';
-import MoanaGlobal from '@/components/public/moana/MoanaGlobal';
+import MashaGlobal from '@/components/public/masha/MashaGlobal';
 
 function PublicContent({ children }) {
   const pathname = usePathname();
@@ -24,7 +24,7 @@ function PublicContent({ children }) {
       <Navbar />
       <main className="flex-1">{children}</main>
       <Footer />
-      <MoanaGlobal />
+      <MashaGlobal />
     </div>
   );
 }

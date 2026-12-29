@@ -2,19 +2,19 @@
 
 import { useState, useEffect } from 'react';
 import { usePathname, useRouter } from 'next/navigation';
-import MoanaModal from './MoanaModal';
+import MashaModal from './MashaModal';
 
-export default function MoanaGlobal() {
+export default function MashaGlobal() {
   const [isOpen, setIsOpen] = useState(false);
   const pathname = usePathname();
   const router = useRouter();
 
   const isAdmin = pathname?.startsWith('/admin');
-  const isDedicatedPage = pathname === '/moana';
+  const isDedicatedPage = pathname === '/masha';
 
   useEffect(() => {
     if (isAdmin || isDedicatedPage) return;
-    router.prefetch('/moana');
+    router.prefetch('/masha');
   }, [router, isAdmin, isDedicatedPage]);
 
   useEffect(() => {
@@ -24,7 +24,7 @@ export default function MoanaGlobal() {
       if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'k') {
         e.preventDefault();
         if (typeof window !== 'undefined' && window.innerWidth <= 768) {
-          router.push('/moana');
+          router.push('/masha');
         } else {
           setIsOpen((prev) => !prev);
         }
@@ -33,18 +33,18 @@ export default function MoanaGlobal() {
 
     const handleCustomOpen = () => {
       if (typeof window !== 'undefined' && window.innerWidth <= 768) {
-        router.push('/moana');
+        router.push('/masha');
       } else {
         setIsOpen(true);
       }
     };
 
     window.addEventListener('keydown', handleKeyDown);
-    window.addEventListener('open-moana', handleCustomOpen);
+    window.addEventListener('open-masha', handleCustomOpen);
 
     return () => {
       window.removeEventListener('keydown', handleKeyDown);
-      window.removeEventListener('open-moana', handleCustomOpen);
+      window.removeEventListener('open-masha', handleCustomOpen);
     };
   }, [router, isAdmin, isDedicatedPage]);
 
@@ -54,7 +54,7 @@ export default function MoanaGlobal() {
 
   const handleTriggerClick = () => {
     if (typeof window !== 'undefined' && window.innerWidth <= 768) {
-      router.push('/moana');
+      router.push('/masha');
     } else {
       setIsOpen(true);
     }
@@ -65,22 +65,22 @@ export default function MoanaGlobal() {
       <button
         type="button"
         onClick={handleTriggerClick}
-        className="moana-floating-trigger"
-        aria-label="Ask Moana (Ctrl+K)"
-        title="Ask Moana (Ctrl+K)"
+        className="masha-floating-trigger"
+        aria-label="Ask Masha (Ctrl+K)"
+        title="Ask Masha (Ctrl+K)"
       >
-        <div className="moana-trigger-icon" aria-hidden="true">
+        <div className="masha-trigger-icon" aria-hidden="true">
           ✨
         </div>
-        <div className="moana-trigger-expanded">
-          <span className="moana-trigger-text">Ask Moana</span>
-          <span className="moana-trigger-badge">
+        <div className="masha-trigger-expanded">
+          <span className="masha-trigger-text">Ask Masha</span>
+          <span className="masha-trigger-badge">
             <kbd>Ctrl</kbd> <kbd>K</kbd>
           </span>
         </div>
       </button>
 
-      <MoanaModal isOpen={isOpen} onClose={() => setIsOpen(false)} />
+      <MashaModal isOpen={isOpen} onClose={() => setIsOpen(false)} />
     </>
   );
 }

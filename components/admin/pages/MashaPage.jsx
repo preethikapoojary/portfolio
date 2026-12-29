@@ -22,12 +22,12 @@ import { settingsApi } from '@/lib/adminApi/endpoints';
 import Modal from '@/components/admin/ui/Modal';
 import { useAdminToast } from '@/context/AdminToastContext';
 
-const DEFAULT_MOANA_TAGLINE = 'Portfolio Copilot & Knowledge Navigator';
-const DEFAULT_MOANA_SUBTITLE =
+const DEFAULT_MASHA_TAGLINE = 'Portfolio Copilot & Knowledge Navigator';
+const DEFAULT_MASHA_SUBTITLE =
   "Ask anything about Preethika Poojary's projects, hackathons, internships, skills, research, or credentials.";
-const DEFAULT_MOANA_INTRO =
-  "Hi! I'm **Moana**, Preethika Poojary's portfolio AI assistant. Ask me anything about her projects, internships, hackathons, skills, certificates, or blog posts.";
-const DEFAULT_MOANA_CLEAR =
+const DEFAULT_MASHA_INTRO =
+  "Hi! I'm **Masha**, Preethika Poojary's portfolio AI assistant. Ask me anything about her projects, internships, hackathons, skills, certificates, or blog posts.";
+const DEFAULT_MASHA_CLEAR =
   "Conversation cleared. Feel free to ask about Preethika's projects, experience, or tech stack!";
 
 const QUESTION_CATEGORIES = [
@@ -233,8 +233,8 @@ function renderBoldPreview(text) {
 }
 
 function normalizeQuestionItems(seo) {
-  if (Array.isArray(seo?.moanaQuestionItems) && seo.moanaQuestionItems.length > 0) {
-    return seo.moanaQuestionItems.map((item, idx) => ({
+  if (Array.isArray(seo?.mashaQuestionItems) && seo.mashaQuestionItems.length > 0) {
+    return seo.mashaQuestionItems.map((item, idx) => ({
       id: item?.id || `q-${idx}-${Date.now()}`,
       category: item?.category || 'Custom',
       question: String(item?.question || '').trim(),
@@ -243,8 +243,8 @@ function normalizeQuestionItems(seo) {
       archivedAt: item?.archivedAt || null,
     }));
   }
-  if (Array.isArray(seo?.moanaQuestions) && seo.moanaQuestions.length > 0) {
-    return seo.moanaQuestions
+  if (Array.isArray(seo?.mashaQuestions) && seo.mashaQuestions.length > 0) {
+    return seo.mashaQuestions
       .map((q) => String(q || '').trim())
       .filter(Boolean)
       .map((question, idx) => ({
@@ -257,7 +257,7 @@ function normalizeQuestionItems(seo) {
   return DEFAULT_QUESTION_ITEMS;
 }
 
-export default function MoanaPage() {
+export default function MashaPage() {
   const [ragStatus, setRagStatus] = useState({
     count: 0,
     breakdown: {},
@@ -265,14 +265,14 @@ export default function MoanaPage() {
   });
   const [syncing, setSyncing] = useState(false);
   const [settings, setSettings] = useState(null);
-  const [intro, setIntro] = useState(DEFAULT_MOANA_INTRO);
+  const [intro, setIntro] = useState(DEFAULT_MASHA_INTRO);
   const [introSavedAt, setIntroSavedAt] = useState(null);
   const [savingIntro, setSavingIntro] = useState(false);
 
   const [copy, setCopy] = useState({
-    moanaTagline: DEFAULT_MOANA_TAGLINE,
-    moanaSubtitle: DEFAULT_MOANA_SUBTITLE,
-    moanaClearText: DEFAULT_MOANA_CLEAR,
+    mashaTagline: DEFAULT_MASHA_TAGLINE,
+    mashaSubtitle: DEFAULT_MASHA_SUBTITLE,
+    mashaClearText: DEFAULT_MASHA_CLEAR,
   });
   const [savingCopy, setSavingCopy] = useState(false);
 
@@ -303,12 +303,12 @@ export default function MoanaPage() {
       const s = res.data;
       setSettings(s);
       const seo = s?.seo || {};
-      setIntro(seo.moanaIntro || DEFAULT_MOANA_INTRO);
-      setIntroSavedAt(seo.moanaIntroSavedAt || null);
+      setIntro(seo.mashaIntro || DEFAULT_MASHA_INTRO);
+      setIntroSavedAt(seo.mashaIntroSavedAt || null);
       setCopy({
-        moanaTagline: seo.moanaTagline || DEFAULT_MOANA_TAGLINE,
-        moanaSubtitle: seo.moanaSubtitle || DEFAULT_MOANA_SUBTITLE,
-        moanaClearText: seo.moanaClearText || DEFAULT_MOANA_CLEAR,
+        mashaTagline: seo.mashaTagline || DEFAULT_MASHA_TAGLINE,
+        mashaSubtitle: seo.mashaSubtitle || DEFAULT_MASHA_SUBTITLE,
+        mashaClearText: seo.mashaClearText || DEFAULT_MASHA_CLEAR,
       });
       setItems(normalizeQuestionItems(seo));
     });
@@ -336,13 +336,13 @@ export default function MoanaPage() {
       const data = res.data?.data;
       await loadStatus();
       toast.success(
-        `Moana synced (${data?.count ?? 0} chunks · ${
+        `Masha synced (${data?.count ?? 0} chunks · ${
           data?.provider === 'gemini' ? 'Gemini' : 'Local fallback'
         })`
       );
     } catch (err) {
       toast.error(
-        err?.response?.data?.message || 'Failed to sync Moana knowledge base.'
+        err?.response?.data?.message || 'Failed to sync Masha knowledge base.'
       );
     } finally {
       setSyncing(false);
@@ -355,8 +355,8 @@ export default function MoanaPage() {
       const savedAt = new Date().toISOString();
       await persistSeo(
         {
-          moanaIntro: intro.trim() || DEFAULT_MOANA_INTRO,
-          moanaIntroSavedAt: savedAt,
+          mashaIntro: intro.trim() || DEFAULT_MASHA_INTRO,
+          mashaIntroSavedAt: savedAt,
         },
         'Welcome intro saved'
       );
@@ -376,8 +376,8 @@ export default function MoanaPage() {
     try {
       await persistSeo(
         {
-          moanaQuestionItems: nextItems,
-          moanaQuestions: activePlain,
+          mashaQuestionItems: nextItems,
+          mashaQuestions: activePlain,
         },
         msg
       );
@@ -448,21 +448,21 @@ export default function MoanaPage() {
   };
 
   const handleRestoreDefaults = async () => {
-    setIntro(DEFAULT_MOANA_INTRO);
+    setIntro(DEFAULT_MASHA_INTRO);
     setCopy({
-      moanaTagline: DEFAULT_MOANA_TAGLINE,
-      moanaSubtitle: DEFAULT_MOANA_SUBTITLE,
-      moanaClearText: DEFAULT_MOANA_CLEAR,
+      mashaTagline: DEFAULT_MASHA_TAGLINE,
+      mashaSubtitle: DEFAULT_MASHA_SUBTITLE,
+      mashaClearText: DEFAULT_MASHA_CLEAR,
     });
     const savedAt = new Date().toISOString();
     setIntroSavedAt(savedAt);
-    await handleSaveItems(DEFAULT_QUESTION_ITEMS, 'Restored default Moana setup');
+    await handleSaveItems(DEFAULT_QUESTION_ITEMS, 'Restored default Masha setup');
     await persistSeo({
-      moanaIntro: DEFAULT_MOANA_INTRO,
-      moanaIntroSavedAt: savedAt,
-      moanaTagline: DEFAULT_MOANA_TAGLINE,
-      moanaSubtitle: DEFAULT_MOANA_SUBTITLE,
-      moanaClearText: DEFAULT_MOANA_CLEAR,
+      mashaIntro: DEFAULT_MASHA_INTRO,
+      mashaIntroSavedAt: savedAt,
+      mashaTagline: DEFAULT_MASHA_TAGLINE,
+      mashaSubtitle: DEFAULT_MASHA_SUBTITLE,
+      mashaClearText: DEFAULT_MASHA_CLEAR,
     });
   };
 
@@ -472,14 +472,14 @@ export default function MoanaPage() {
     try {
       await persistSeo(
         {
-          moanaTagline: copy.moanaTagline.trim() || DEFAULT_MOANA_TAGLINE,
-          moanaSubtitle: copy.moanaSubtitle.trim() || DEFAULT_MOANA_SUBTITLE,
-          moanaClearText: copy.moanaClearText.trim() || DEFAULT_MOANA_CLEAR,
+          mashaTagline: copy.mashaTagline.trim() || DEFAULT_MASHA_TAGLINE,
+          mashaSubtitle: copy.mashaSubtitle.trim() || DEFAULT_MASHA_SUBTITLE,
+          mashaClearText: copy.mashaClearText.trim() || DEFAULT_MASHA_CLEAR,
         },
-        'Moana copy saved'
+        'Masha copy saved'
       );
     } catch (err) {
-      toast.error(err?.response?.data?.message || 'Failed to save Moana copy.');
+      toast.error(err?.response?.data?.message || 'Failed to save Masha copy.');
     } finally {
       setSavingCopy(false);
     }
@@ -519,22 +519,22 @@ export default function MoanaPage() {
         <div className="min-w-0">
           <h1 className="flex items-center gap-2 font-display text-2xl font-medium text-[#22221F] sm:text-3xl">
             <span aria-hidden="true">✨</span>
-            <span>Moana AI Copilot</span>
+            <span>Masha AI Copilot</span>
           </h1>
           <p className="mt-1 text-sm text-[#89877F]">
-            Customize Moana&apos;s welcome intro, manage suggested starter questions, and monitor knowledge chunks.
+            Customize Masha&apos;s welcome intro, manage suggested starter questions, and monitor knowledge chunks.
           </p>
         </div>
 
         <div className="flex flex-wrap items-center gap-2.5">
           <Link
-            href="/moana"
+            href="/masha"
             target="_blank"
             rel="noopener noreferrer"
             className="btn-secondary inline-flex items-center gap-1.5 text-xs"
           >
             <FiExternalLink size={13} />
-            Open /moana
+            Open /masha
           </Link>
           <button
             type="button"
@@ -543,7 +543,7 @@ export default function MoanaPage() {
             className="btn-primary inline-flex items-center gap-2 text-xs disabled:opacity-60"
           >
             <FiDatabase size={13} className={syncing ? 'animate-pulse' : ''} />
-            {syncing ? 'Syncing…' : 'Sync Moana'}
+            {syncing ? 'Syncing…' : 'Sync Masha'}
           </button>
         </div>
       </div>
@@ -559,7 +559,7 @@ export default function MoanaPage() {
                   Welcome Intro Message
                 </h2>
                 <p className="mt-0.5 text-xs text-[#89877F]">
-                  First message visitors see when opening Moana. Supports{' '}
+                  First message visitors see when opening Masha. Supports{' '}
                   <code className="rounded bg-[#E9E5DC]/70 px-1 py-0.5 text-[11px]">
                     **bold**
                   </code>
@@ -578,7 +578,7 @@ export default function MoanaPage() {
               value={intro}
               onChange={(e) => setIntro(e.target.value)}
               className="input w-full resize-y text-sm leading-relaxed"
-              placeholder="Write Moana's welcome greeting…"
+              placeholder="Write Masha's welcome greeting…"
             />
 
             <div className="border border-[#DCD9D1] bg-[#E9E5DC]/30 p-3.5">
@@ -594,7 +594,7 @@ export default function MoanaPage() {
           <div className="flex flex-wrap items-center justify-between gap-3 border-t border-[#DCD9D1] pt-3">
             <button
               type="button"
-              onClick={() => setIntro(DEFAULT_MOANA_INTRO)}
+              onClick={() => setIntro(DEFAULT_MASHA_INTRO)}
               className="btn-secondary inline-flex items-center gap-1.5 text-xs"
             >
               <FiRotateCcw size={13} /> Reset Intro
@@ -654,7 +654,7 @@ export default function MoanaPage() {
               </div>
             ) : (
               <p className="text-xs text-[#89877F]">
-                No chunks indexed yet. Click <strong>Sync Moana</strong> to vectorize your portfolio.
+                No chunks indexed yet. Click <strong>Sync Masha</strong> to vectorize your portfolio.
               </p>
             )}
 
@@ -687,7 +687,7 @@ export default function MoanaPage() {
               <span>Suggested Starter Questions ({visibleItems.length})</span>
             </h2>
             <p className="mt-0.5 text-xs text-[#89877F]">
-              Moana randomly picks 4 active questions for visitors and shuffles from this pool.
+              Masha randomly picks 4 active questions for visitors and shuffles from this pool.
             </p>
           </div>
 
@@ -720,7 +720,7 @@ export default function MoanaPage() {
             type="text"
             value={newQuestion}
             onChange={(e) => setNewQuestion(e.target.value)}
-            placeholder="Add a new question visitors can ask Moana (e.g. 'Tell me about YojanaSethu')…"
+            placeholder="Add a new question visitors can ask Masha (e.g. 'Tell me about YojanaSethu')…"
             className="min-w-0 flex-1 border border-[#DCD9D1] bg-[#F6F4EF] px-3.5 py-2 text-sm text-[#22221F] outline-none focus:border-[#22221F]"
           />
           <div className="w-full shrink-0 sm:w-48">
@@ -867,19 +867,19 @@ export default function MoanaPage() {
             <input
               type="text"
               className="input w-full text-sm"
-              value={copy.moanaTagline}
-              onChange={(e) => setCopy({ ...copy, moanaTagline: e.target.value })}
+              value={copy.mashaTagline}
+              onChange={(e) => setCopy({ ...copy, mashaTagline: e.target.value })}
             />
           </div>
           <div>
             <label className="mb-1 block text-xs text-[#89877F]">
-              Full-Screen Subtitle (/moana)
+              Full-Screen Subtitle (/masha)
             </label>
             <input
               type="text"
               className="input w-full text-sm"
-              value={copy.moanaSubtitle}
-              onChange={(e) => setCopy({ ...copy, moanaSubtitle: e.target.value })}
+              value={copy.mashaSubtitle}
+              onChange={(e) => setCopy({ ...copy, mashaSubtitle: e.target.value })}
             />
           </div>
           <div>
@@ -889,8 +889,8 @@ export default function MoanaPage() {
             <input
               type="text"
               className="input w-full text-sm"
-              value={copy.moanaClearText}
-              onChange={(e) => setCopy({ ...copy, moanaClearText: e.target.value })}
+              value={copy.mashaClearText}
+              onChange={(e) => setCopy({ ...copy, mashaClearText: e.target.value })}
             />
           </div>
           <div className="flex justify-end border-t border-[#DCD9D1] pt-3">
@@ -948,7 +948,7 @@ export default function MoanaPage() {
               <strong>&ldquo;{deleteTarget.question}&rdquo;</strong> to Trash?
             </p>
             <p className="text-xs text-muted">
-              It will stop appearing in Moana&apos;s suggestions. You can restore it anytime from <strong>Trash</strong>, or permanently delete it there by entering your admin password.
+              It will stop appearing in Masha&apos;s suggestions. You can restore it anytime from <strong>Trash</strong>, or permanently delete it there by entering your admin password.
             </p>
             <div className="flex justify-end gap-3 border-t border-[#DCD9D1] pt-4">
               <button

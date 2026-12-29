@@ -81,15 +81,15 @@ export async function GET(req: Request) {
       }
     }
 
-    const moanaItems: any[] = Array.isArray(settingsRes?.data?.seo?.moanaQuestionItems)
-      ? settingsRes.data.seo.moanaQuestionItems
+    const mashaItems: any[] = Array.isArray(settingsRes?.data?.seo?.mashaQuestionItems)
+      ? settingsRes.data.seo.mashaQuestionItems
       : [];
-    for (const q of moanaItems) {
+    for (const q of mashaItems) {
       if (!q?.isArchived) continue;
       items.push({
         id: q.id,
-        module: "moana-question",
-        moduleLabel: "Moana Question",
+        module: "masha-question",
+        moduleLabel: "Masha Question",
         title: q.question || "Starter Question",
         subtitle: q.category || "Custom",
         archivedAt: q.archivedAt || null,

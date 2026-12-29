@@ -19,9 +19,9 @@ export default function Topbar({ onMenuClick = () => {} }) {
       const res = await axiosClient.post('/admin/rag/sync');
       const count = res.data?.data?.count ?? 0;
       const provider = res.data?.data?.provider === 'gemini' ? 'Gemini' : 'Local fallback';
-      toast.success(`Moana synced (${count} chunks · ${provider})`);
+      toast.success(`Masha synced (${count} chunks · ${provider})`);
     } catch (err) {
-      toast.error(err?.response?.data?.message || 'Failed to sync Moana knowledge base.');
+      toast.error(err?.response?.data?.message || 'Failed to sync Masha knowledge base.');
     } finally {
       setSyncing(false);
     }
@@ -66,12 +66,12 @@ export default function Topbar({ onMenuClick = () => {} }) {
           type="button"
           onClick={handleQuickSync}
           disabled={syncing}
-          title="Sync Moana AI knowledge base"
-          aria-label="Sync Moana"
+          title="Sync Masha AI knowledge base"
+          aria-label="Sync Masha"
           className="inline-flex items-center gap-1.5 whitespace-nowrap border border-[#DCD9D1] px-2.5 py-1.5 text-xs font-medium text-[#22221F] transition-colors hover:border-[#22221F] hover:bg-[#E9E5DC]/40 disabled:opacity-60 sm:px-3"
         >
           <FiRefreshCw size={13} className={syncing ? 'animate-spin' : ''} />
-          <span>{syncing ? 'Syncing…' : 'Sync Moana'}</span>
+          <span>{syncing ? 'Syncing…' : 'Sync Masha'}</span>
         </button>
         <a
           href="/"

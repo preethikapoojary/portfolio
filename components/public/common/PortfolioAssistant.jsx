@@ -5,7 +5,7 @@ import Link from 'next/link';
 import { FiSend, FiShuffle, FiX } from 'react-icons/fi';
 import { useSettings } from '@/context/SettingsContext';
 
-const DEFAULT_MOANA_QUESTIONS = [
+const DEFAULT_MASHA_QUESTIONS = [
   'What projects has Preethika built?',
   'Tell me about her SIH 2026 & Nexathon experience',
   'What happened at The Startup Chase 2.0?',
@@ -23,18 +23,18 @@ export default function PortfolioAssistant() {
   const [messages, setMessages] = useState([
     {
       role: 'assistant',
-      text: "Hi! I'm Moana ✨ Ask me anything about Preethika's projects, internships, hackathons, skills, or certificates.",
+      text: "Hi! I'm Masha ✨ Ask me anything about Preethika's projects, internships, hackathons, skills, or certificates.",
       sources: [],
     },
   ]);
 
   const questionPool = useMemo(() => {
-    const custom = settings?.seo?.moanaQuestions;
+    const custom = settings?.seo?.mashaQuestions;
     if (Array.isArray(custom) && custom.filter((q) => String(q || '').trim()).length > 0) {
       return custom.map((q) => String(q).trim()).filter(Boolean);
     }
-    return DEFAULT_MOANA_QUESTIONS;
-  }, [settings?.seo?.moanaQuestions]);
+    return DEFAULT_MASHA_QUESTIONS;
+  }, [settings?.seo?.mashaQuestions]);
 
   const visibleSuggestions = useMemo(() => {
     if (questionPool.length <= 3) return questionPool;
@@ -98,7 +98,7 @@ export default function PortfolioAssistant() {
           <div className="flex items-center justify-between border-b border-[#DCD9D1] bg-[#E9E5DC]/50 px-4 py-3">
             <div>
               <p className="font-display text-lg font-medium text-[#22221F]">
-                ✨ Moana
+                ✨ Masha
               </p>
               <p className="text-[10px] uppercase tracking-[0.14em] text-[#89877F]">
                 Preethika&apos;s Portfolio Assistant
@@ -108,7 +108,7 @@ export default function PortfolioAssistant() {
               type="button"
               onClick={() => setOpen(false)}
               className="p-1 text-[#89877F] transition-colors hover:text-[#22221F]"
-              aria-label="Close Moana assistant"
+              aria-label="Close Masha assistant"
             >
               <FiX size={16} />
             </button>
@@ -180,7 +180,7 @@ export default function PortfolioAssistant() {
             )}
 
             {loading && (
-              <p className="text-[11px] italic text-[#89877F]">Moana is searching…</p>
+              <p className="text-[11px] italic text-[#89877F]">Masha is searching…</p>
             )}
           </div>
 
@@ -195,14 +195,14 @@ export default function PortfolioAssistant() {
               type="text"
               value={input}
               onChange={(e) => setInput(e.target.value)}
-              placeholder="Ask Moana about Preethika…"
+              placeholder="Ask Masha about Preethika…"
               className="flex-1 border border-[#DCD9D1] bg-[#F6F4EF] px-3 py-2 text-xs text-[#22221F] outline-none focus:border-[#22221F]"
             />
             <button
               type="submit"
               disabled={loading || !input.trim()}
               className="inline-flex items-center justify-center border border-[#22221F] bg-[#22221F] p-2 text-[#F6F4EF] transition-colors hover:bg-[#85806D] disabled:opacity-50"
-              aria-label="Send question to Moana"
+              aria-label="Send question to Masha"
             >
               <FiSend size={13} />
             </button>
@@ -213,10 +213,10 @@ export default function PortfolioAssistant() {
           type="button"
           onClick={() => setOpen(true)}
           className="inline-flex items-center gap-2 border border-[#22221F] bg-[#22221F] px-4 py-2.5 text-xs font-medium uppercase tracking-[0.12em] text-[#F6F4EF] shadow-lg transition-colors hover:border-[#85806D] hover:bg-[#85806D]"
-          aria-label="Ask Moana AI Assistant"
+          aria-label="Ask Masha AI Assistant"
         >
           <span aria-hidden="true">✨</span>
-          Ask Moana
+          Ask Masha
         </button>
       )}
     </div>

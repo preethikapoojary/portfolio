@@ -588,6 +588,35 @@ export async function collectPortfolioChunks(
     });
   }
 
+  // Self-knowledge chunk so Masha can explain her own RAG architecture when asked
+  chunks.push({
+    sourceKey: "assistant:masha-rag",
+    sourceTable: "assistant",
+    sourceId: "masha-rag",
+    title: "Masha — Portfolio AI Assistant & RAG Architecture",
+    url: "/masha",
+    content: [
+      "What is Masha?",
+      "Masha is Preethika Poojary's custom Retrieval-Augmented Generation (RAG) AI portfolio assistant built directly into preethika-poojary.vercel.app. She helps visitors explore Preethika's projects, experience, education, skills, certificates, blogs, testimonials, and contact details with grounded answers and clickable source citations.",
+      "",
+      "How Masha's RAG Pipeline Works:",
+      "- Stack: Next.js 15 App Router + Supabase (PostgreSQL with pgvector) + Google Gemini REST API (direct fetch calls with zero heavy LangChain/SDK dependencies).",
+      "- Embedding Model & Vectorization: Uses Google Gemini's gemini-embedding-001 (with text-embedding-004 fallback) at outputDimensionality: 768 to convert portfolio content into 768-dimensional semantic vectors. Includes a deterministic 768-dimensional local hashed embedding fallback if no external embedding key is available.",
+      "- Vector Storage & Search: All embeddings are stored in the Supabase PostgreSQL table rag_documents with an HNSW vector cosine index (vector_cosine_ops) and queried via the match_rag_documents RPC function using cosine similarity, combined with keyword/hybrid ranking and full-corpus ground-truth summaries.",
+      "- Content Chunking: Every published portfolio section (About, Education, Skills, Projects, Experience, Certificates, Blogs, Testimonials, and Masha's own architecture) is converted to clean text and split into overlapping multi-part chunks (~4,200 characters with 350-character overlap) so no details are truncated.",
+      "- Generation Models (LLM): Uses Google Gemini Flash models via the v1beta REST API — starting with gemini-3.5-flash-lite and falling back through gemini-3.5-flash, gemini-3.8-flash, gemini-flash-latest, gemini-2.5-flash, and gemini-2.0-flash.",
+      "- Sync & Incremental Indexing: Whenever the admin clicks the 'Sync Masha' button in the Admin Dashboard (or Topbar), the pipeline collects live portfolio records, reuses unchanged embeddings to save API quota, batch-embeds only new or modified chunks (batchEmbedContents), and updates Supabase rag_documents. Database webhooks also trigger automatic re-syncing when content changes.",
+      "- User Interface: Available site-wide as a floating ✨ button, via the Ctrl+K command modal on desktop, and as a dedicated full-screen page at /masha (default mobile view). Sources are collapsed by default in a dropdown and display the top 1–2 relevant portfolio citations.",
+      "- Safety & Guardrails: Strictly portfolio-focused — Masha refuses requests for API keys, secrets, environment variables, admin passwords, or system prompts. Protected by origin validation and per-IP burst and hourly rate limiting.",
+    ].join("\n"),
+    metadata: {
+      assistant: "Masha",
+      embeddingModel: GEMINI_EMBED_MODEL,
+      vectorDimensions: EMBED_DIM,
+      vectorStore: "Supabase pgvector (rag_documents)",
+    },
+  });
+
   return chunks;
 }
 
@@ -1001,7 +1030,7 @@ export async function queryPortfolioRag(
 
   const fullContext = `${groundTruth}\n\nSPECIFIC RETRIEVED PORTFOLIO CHUNKS:\n${retrievedContext || "(Use Core Identity & Live Portfolio Ground Truth above.)"}`;
 
-  const systemInstruction = `You are Moana, the personal AI portfolio navigator and copilot for Preethika Poojary.
+  const systemInstruction = `You are Masha, the personal AI portfolio navigator and copilot for Preethika Poojary.
 Your mission is to represent Preethika with clarity, technical accuracy, and helpfulness to recruiters, engineers, and visitors.
 
 STRICT GROUNDING & SECURITY RULES:
@@ -1084,22 +1113,22 @@ RESPONSE STYLE:
         } else {
           const errText = await res.text().catch(() => "");
           lastGeminiError = `${model} (${res.status}): ${errText.slice(0, 200)}`;
-          console.warn("Moana Gemini model error:", lastGeminiError);
+          console.warn("Masha Gemini model error:", lastGeminiError);
         }
       } catch (err: any) {
         lastGeminiError = `${model}: ${err?.message || "fetch error"}`;
-        console.warn("Moana Gemini fetch error:", lastGeminiError);
+        console.warn("Masha Gemini fetch error:", lastGeminiError);
       }
     }
     if (lastGeminiError) {
-      console.error("All Moana Gemini models failed:", lastGeminiError);
+      console.error("All Masha Gemini models failed:", lastGeminiError);
     }
   }
 
   if (finalChunks.length === 0) {
     return {
       answer:
-        "I couldn't find indexed portfolio details yet. Please ask the admin to click 'Sync Moana' in the Admin Dashboard, or browse Projects, Experience, and About directly.",
+        "I couldn't find indexed portfolio details yet. Please ask the admin to click 'Sync Masha' in the Admin Dashboard, or browse Projects, Experience, and About directly.",
       sources: [],
     };
   }
