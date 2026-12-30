@@ -409,6 +409,7 @@ export default function TestimonialsPage() {
               fields={editFields}
               values={editing}
               onChange={setEditing}
+              slugSource="name"
               existingSlugs={items
                 .filter((r) => r._id !== editing?._id)
                 .map((r) => r.slug)

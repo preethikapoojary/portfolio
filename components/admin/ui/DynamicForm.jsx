@@ -48,7 +48,13 @@ function makeUniqueSlug(text, existingSlugs = []) {
   return candidate;
 }
 
-export default function DynamicForm({ fields, values, onChange, existingSlugs = [] }) {
+export default function DynamicForm({
+  fields,
+  values,
+  onChange,
+  existingSlugs = [],
+  slugSource,
+}) {
   const hasSlugField = fields.some((f) => f.key === 'slug');
   const [slugManuallyEdited, setSlugManuallyEdited] = useState(false);
 
@@ -60,13 +66,16 @@ export default function DynamicForm({ fields, values, onChange, existingSlugs = 
   const currentSlug = makeSlug(values.slug);
   const slugConflict = hasSlugField && currentSlug && takenSet.has(currentSlug);
 
-  const sourceKey = fields.some((f) => f.key === 'title')
-    ? 'title'
-    : fields.some((f) => f.key === 'role')
-      ? 'role'
-      : fields.some((f) => f.key === 'name')
-        ? 'name'
-        : null;
+  const sourceKey =
+    slugSource && fields.some((f) => f.key === slugSource)
+      ? slugSource
+      : fields.some((f) => f.key === 'title')
+        ? 'title'
+        : fields.some((f) => f.key === 'name')
+          ? 'name'
+          : fields.some((f) => f.key === 'role')
+            ? 'role'
+            : null;
 
   const set = (key, value) => {
     const next = { ...values, [key]: value };

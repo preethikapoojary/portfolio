@@ -27,7 +27,7 @@ export async function GET() {
       .order("created_at", { ascending: false });
 
     if (error) return fail(error.message, 500);
-    return publicOk(rowsToCamel(data));
+    return publicOk(rowsToCamel(data), 15, 60);
   } catch (err: any) {
     return fail(err.message || "Failed to fetch testimonials", 500);
   }
