@@ -1,4 +1,5 @@
-import Home from "@/components/public/pages/Home";
-export default function Page() {
-  return <Home />;
+import MaintenanceView from "@/components/maintenance/MaintenanceView";
+
+export default function MaintenancePage() {
+  return <MaintenanceView />;
 }
